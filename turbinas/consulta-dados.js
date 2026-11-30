@@ -180,7 +180,7 @@
   // mesmas regras do Painel de Turbinas (modelo.js): material de consumo não é peça trocada
   var FAMILIA_CONSUMIVEL = /MATERIAL DE CONSUMO|CONSUMIVEL/i;
   var NOME_CONSUMIVEL = /LOCTITE|ADESIVO|\bFITA\b|SPRAY|COMPOSTO|\bARAME\b|SILICONE|DESENGRIP|TRAPO|GRAXA|[AÁ]LCOOL|LIMPA|\bCOLA\b|\bTINTA\b|\bLUVAS?\b/i;
-  var C = { o: [], m: [], q: [], u: [], v: [], s: [], d: [], cf: [] };
+  var C = { o: [], m: [], q: [], u: [], v: [], s: [], d: [], cf: [], pc: [] }; // pc: peça do texto que o consumo confirmou (-1 nenhuma, -2 achada na 2ª leitura, -3 troca geral)
   var cons = [];
   Object.keys(linhasCons).forEach(function (n) {
     if (!(n in posOM)) return;
@@ -200,6 +200,7 @@
       (mediana[c.nome] > 0 && c.vu > 20 * mediana[c.nome] && c.v >= 50000);
     C.o.push(c.o); C.m.push(dMat.id(c.nome)); C.q.push(Math.round(c.q * 1000) / 1000); C.u.push(c.u);
     C.v.push(Math.round(c.v * 100) / 100); C.s.push(susp ? 1 : 0); C.d.push(c.d);
+    C.pc.push(-1);
     C.cf.push(c.peca ? 0 : 2); // 0 confirmada · 1 peça sem troca no texto · 2 consumível/acessório · 3 tipo não reconhecido
   });
 
@@ -239,10 +240,10 @@
         var cb = catsBaixa(k).filter(function (c) { return c >= 0; });
         var ac = cb.length && cb.every(function (c) { return ACESS.indexOf(c) >= 0; });
         if (!texto) { if (ac) { C.cf[k] = 2; acess++; } else { C.cf[k] = 1; semTexto++; } return; }
-        if (geral) { baixaOk++; return; }
+        if (geral) { baixaOk++; C.pc[k] = -3; return; }
         if (!cb.length) { C.cf[k] = 3; semTipo++; return; }
         var bate = false;
-        tipados.forEach(function (it) { if (cb.some(function (c) { return junto(it[0], c); })) { bate = true; if (achados.indexOf(it[0]) < 0) achados.push(it[0]); } });
+        tipados.forEach(function (it) { if (cb.some(function (c) { return junto(it[0], c); })) { if (!bate) C.pc[k] = it[0]; bate = true; if (achados.indexOf(it[0]) < 0) achados.push(it[0]); } });
         if (bate) baixaOk++; else if (ac) { C.cf[k] = 2; acess++; } else { C.cf[k] = 1; semTexto++; }
       });
       itens.forEach(function (it, j) {
@@ -266,7 +267,7 @@
   C.cf.forEach(function (v, k) {
     if (v !== 1) return;
     var i = C.o[k], r = trocaNoTexto(O.exec[i], dMat.lista[C.m[k]]);
-    if (r === null) { C.cf[k] = 4; mudou[i] = 1; } else if (r) { C.cf[k] = 0; mudou[i] = 1; }
+    if (r === null) { C.cf[k] = 4; mudou[i] = 1; } else if (r) { C.cf[k] = 0; C.pc[k] = -2; mudou[i] = 1; }
   });
   Object.keys(mudou).forEach(function (i) {
     i = +i;

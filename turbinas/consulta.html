@@ -240,6 +240,13 @@ td.desc { min-width: 380px; max-width: 760px; }
 td.desc .d1 { display: block; overflow-wrap: anywhere; }
 .mini td.mdesc { min-width: 280px; max-width: 520px; }
 .mscroll { overflow-x: auto; }
+/* celular: tabelas da ficha (materiais e conferência) viram fichas empilhadas */
+body.cel table.empilha thead { display: none; }
+body.cel table.empilha, body.cel table.empilha tbody { display: block; }
+body.cel table.empilha tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+body.cel table.empilha td { display: block; border: 0; padding: 1px 0; white-space: normal !important; text-align: left !important; min-width: 0; }
+body.cel table.empilha td:first-child { grid-column: 1 / -1; font-weight: 600; }
+body.cel table.empilha td[data-l]::before { content: attr(data-l); display: block; font-size: .66rem; text-transform: uppercase; letter-spacing: .05em; color: var(--fg-3); }
 td.mat { min-width: 180px; max-width: 280px; color: var(--fg-2); font-size: .78rem; }
 td.mat .m1 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .pill { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: .72rem; font-weight: 600; white-space: nowrap; border: 1px solid transparent; }
@@ -2016,13 +2023,14 @@ var DADOS = /*__DADOS__*/null;
     var dr = document.createElement('aside'); dr.className = 'drawer'; dr.id = 'ficha'; dr.setAttribute('role', 'dialog'); dr.setAttribute('aria-modal', 'true'); dr.setAttribute('aria-label', omLabel(O.om[i]));
     var mats = '';
     if (consIni[i] >= 0) {
-      mats = '<table class="mini"><thead><tr><th>Material</th><th style="text-align:right">Qtd.</th><th style="text-align:right">Custo</th><th>Usado em</th></tr></thead><tbody>';
+      mats = '<div class="mscroll"><table class="mini empilha"><thead><tr><th>Material</th><th>Troca</th><th style="text-align:right">Qtd.</th><th style="text-align:right">Custo</th><th>Usado em</th></tr></thead><tbody>';
       for (var k = consIni[i]; k < consFim[i]; k++) {
         var p = partesMaterial(D.materiais[D.C.m[k]]);
         mats += '<tr><td>' + esc(p.nome) + (p.cod ? ' <span class="mono" style="color:var(--fg-3);font-size:.7rem">' + esc(p.cod) + '</span>' : '') + (D.C.s[k] ? ' <span class="flag">preço fora do padrão · fora do total</span>' : '') + '</td>' +
-          '<td class="num" style="text-align:right;white-space:nowrap">' + fmtQ.format(D.C.q[k]) + ' ' + esc(D.C.u[k]) + '</td><td class="num" style="text-align:right;white-space:nowrap">' + fmtR2.format(D.C.v[k]) + '</td><td class="num">' + dataBR(D.C.d[k]) + '</td></tr>';
+          '<td style="white-space:nowrap" data-l="Troca">' + trocaRot(k) + '</td>' +
+          '<td class="num" style="text-align:right;white-space:nowrap" data-l="Qtd.">' + fmtQ.format(D.C.q[k]) + ' ' + esc(D.C.u[k]) + '</td><td class="num" style="text-align:right;white-space:nowrap" data-l="Custo">' + fmtR2.format(D.C.v[k]) + '</td><td class="num" data-l="Usado em">' + dataBR(D.C.d[k]) + '</td></tr>';
       }
-      mats += '</tbody></table><div style="margin-top:6px;font-size:.82rem">Total no custo: <b class="num">' + fmtR2.format(c.v) + '</b></div>';
+      mats += '</tbody></table></div><div style="margin-top:6px;font-size:.82rem">Total no custo: <b class="num">' + fmtR2.format(c.v) + '</b></div>';
     } else mats = '<div style="color:var(--fg-3);font-size:.85rem">' + (O.cmCol[i] ? 'Custo de material na OM: ' + fmtR2.format(O.cmCol[i]) + ' (sem linhas na planilha de consumo)' : 'Nenhum material consumido nesta OM.') + '</div>';
     var pends = pend.length ? '<div class="mscroll"><table class="mini"><thead><tr><th>Nº</th><th>Status</th><th>Descrição</th><th>Abertura</th><th>Aberta por</th></tr></thead><tbody>' + pend.map(function (k) {
       return '<tr><td class="mono">' + esc(D.P.n[k]) + '</td><td style="white-space:nowrap">' + esc(D.statusPend[D.P.st[k]]) + '</td><td class="mdesc">' + esc(D.P.desc[k]) + '</td><td class="num" style="white-space:nowrap">' + dataBR(D.P.dt[k]) + '</td><td style="color:var(--fg-2);white-space:nowrap" title="' + esc(D.P.us[k]) + '">' + esc(nomeCurto(D.P.us[k])) + '</td></tr>';
@@ -2061,23 +2069,51 @@ var DADOS = /*__DADOS__*/null;
   }
   // "Ewerton Francinaldo do Nascimento Silva" -> "Ewerton Silva"
   function nomeCurto(n) { var p = String(n || '').trim().split(/\s+/); return p.length > 2 ? p[0] + ' ' + p[p.length - 1] : p.join(' '); }
+  // situação da troca de cada material consumido
+  function trocaRot(k) {
+    var cf = D.C.cf[k], pc = D.C.pc ? D.C.pc[k] : -1;
+    if (cf === 0) return '<span class="ic ok">✓</span>confirmada' + (pc >= 0 ? '' : pc === -2 ? ' <span class="nada">(texto cita a peça)</span>' : '');
+    if (cf === 1) return '<span class="ic pe">?</span>sem troca no texto';
+    if (cf === 3) return '<span class="ic ch">?</span>conferir';
+    if (cf === 4) return '<span class="ic ch">∅</span>sem serviço executado';
+    return '<span class="nada">material de consumo</span>';
+  }
   function fichaConf(i) {
-    var O = D.O, se = SELOS[O.se[i]], itens = O.pi[i];
+    var O = D.O, se = SELOS[O.se[i]], itens = O.pi[i], C = D.C;
     if (!itens.length && !se) return '';
-    var rot = ['consumida ✓', g1(i) ? 'sem consumo (OM em aberto)' : 'sem consumo ✕', 'conferir: há consumo de tipo não reconhecido'];
+    var nomeM = function (k) { return esc(partesMaterial(D.materiais[C.m[k]]).nome); };
+    var ks = []; if (consIni[i] >= 0) for (var k = consIni[i]; k < consFim[i]; k++) if (C.cf[k] !== 2) ks.push(k);
+    var usados = {}, linhas = [], ok = 0, nao = 0;
+    var SIT = {
+      ok: '<span class="ic ok">✓</span>Troca confirmada',
+      sem: g1(i) ? '<span class="ic pe">…</span>Sem consumo ainda (OM em aberto)' : '<span class="ic no">✕</span>Trocada sem consumo',
+      conf: '<span class="ic ch">?</span>Conferir: consumo de tipo não reconhecido',
+      semTxt: '<span class="ic pe">?</span>Consumida sem troca no texto',
+      vazio: '<span class="ic ch">∅</span>Sem serviço executado'
+    };
+    // 1) cada peça que o texto diz que trocou, com o material que confirma (ou não)
+    itens.forEach(function (it) {
+      var par = ks.filter(function (k) { return C.cf[k] === 0 && (C.pc[k] === it[0] || C.pc[k] === -3); });
+      par.forEach(function (k) { usados[k] = 1; });
+      var sit = it[2] === 0 ? 'ok' : it[2] === 2 ? 'conf' : 'sem';
+      if (sit === 'ok') ok++; else nao++;
+      linhas.push([esc(D.componentes[it[0]]) + (it[1] && it[1].toLowerCase() !== D.componentes[it[0]].toLowerCase() ? ' <span style="color:var(--fg-2)">(' + esc(it[1]) + ')</span>' : ''),
+        par.length ? par.map(nomeM).join('<br>') : '<span class="nada">—</span>', SIT[sit]]);
+    });
+    // 2) materiais consumidos que não ficaram com nenhuma peça do texto
+    ks.forEach(function (k) {
+      if (usados[k]) return;
+      var cf = C.cf[k], sit = cf === 0 ? 'ok' : cf === 1 ? 'semTxt' : cf === 4 ? 'vazio' : 'conf';
+      if (sit === 'ok') ok++; else nao++;
+      linhas.push([cf === 0 ? '<span class="nada">' + (C.pc[k] === -2 ? 'citada no texto' : 'troca descrita') + '</span>' : '<span class="nada">—</span>', nomeM(k), SIT[sit]]);
+    });
     var h = '<section><h4>Conferência: troca descrita × consumo</h4>' + (se ? '<span class="selo ' + se.cls + '">' + se.ic + ' ' + se.rot + '</span><div style="font-size:.8rem;color:var(--fg-2);margin:4px 0 8px">' + esc(se.dica) + '</div>' : '');
-    h += itens.length ? '<table class="mini"><thead><tr><th>Peça descrita no serviço executado</th><th>Situação</th></tr></thead><tbody>' + itens.map(function (it) {
-      return '<tr><td>' + esc(D.componentes[it[0]]) + (it[1] ? ' <span style="color:var(--fg-2)">(' + esc(it[1]) + ')</span>' : '') + '</td><td>' + rot[it[2]] + '</td></tr>';
-    }).join('') + '</tbody></table>' : '';
-    // peças consumidas que o texto confirma com outras palavras (instalado, colocado, "slip novo"…)
-    var okT = [];
-    if (consIni[i] >= 0) for (var k0 = consIni[i]; k0 < consFim[i]; k0++) if (D.C.cf[k0] === 0) okT.push(partesMaterial(D.materiais[D.C.m[k0]]).nome);
-    if (!itens.length) h += okT.length ? '<div style="font-size:.84rem"><b>Troca encontrada no serviço executado:</b> ' + esc(okT.join(' · ')) + '</div>'
-      : '<div style="font-size:.84rem;color:var(--fg-2)">O serviço executado não descreve troca de peça.</div>';
-    var st = [];
-    if (consIni[i] >= 0) for (var k = consIni[i]; k < consFim[i]; k++) if (D.C.cf[k] === 1) st.push(partesMaterial(D.materiais[D.C.m[k]]).nome);
-    if (st.length) h += '<div style="font-size:.82rem;margin-top:8px"><b>Consumida sem troca no texto:</b> ' + esc(st.join(' · ')) + '</div>';
-    if (!String(O.exec[i] || '').trim() && consIni[i] >= 0) h += '<div style="font-size:.82rem;margin-top:8px"><b>Serviço executado em branco:</b> não dá para conferir se as peças consumidas foram trocadas.</div>';
+    if (!linhas.length) return h + '<div style="font-size:.84rem;color:var(--fg-2)">O serviço executado não descreve troca de peça.</div></section>';
+    h += '<div style="font-size:.84rem;margin-bottom:6px"><b style="color:var(--good)">' + ok + ' confirmada' + (ok === 1 ? '' : 's') + '</b> · <b style="color:' + (nao ? 'var(--bad)' : 'var(--fg-2)') + '">' + nao + ' não confirmada' + (nao === 1 ? '' : 's') + '</b></div>';
+    h += '<table class="mini empilha"><thead><tr><th>Situação</th><th>Peça descrita no serviço executado</th><th>Material consumido</th></tr></thead><tbody>' +
+      linhas.map(function (l) { return '<tr><td style="white-space:nowrap;font-weight:600">' + l[2] + '</td><td data-l="Peça no texto">' + l[0] + '</td><td data-l="Material consumido">' + l[1] + '</td></tr>'; }).join('') + '</tbody></table>';
+    var cons = []; if (consIni[i] >= 0) for (var k2 = consIni[i]; k2 < consFim[i]; k2++) if (C.cf[k2] === 2) cons.push(nomeM(k2));
+    if (cons.length) h += '<div style="font-size:.78rem;color:var(--fg-3);margin-top:6px">Material de consumo (não entra na conferência): ' + cons.join(' · ') + '</div>';
     return h + '</section>';
   }
   function g1(i) { return grupo[i] === 1; }
