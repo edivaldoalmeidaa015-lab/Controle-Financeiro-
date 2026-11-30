@@ -1163,8 +1163,9 @@ var DADOS = /*__DADOS__*/null;
       case 'desc': return O.desc[i].toLowerCase();
       case 'mat': return custoOM(i).v;
       case 'pend': return pendDe[i] ? pendDe[i].length : 0;
-      case 'cons': return consIni[i] < 0 ? 0 : consFim[i] - consIni[i];
-      case 'nc': return naoConsumido(i).length;
+      case 'cons': return conferenciaOM(i).ok;
+      case 'nc': return conferenciaOM(i).nao;
+      case 'tr': var cc = conferenciaOM(i); return cc.nao * 1000 + cc.ok;
       case 'pp': return pendSplit(i)[0].length;
       case 'np': return pendSplit(i)[1].length;
       case 'se': return SELO_ORD[D.O.se[i]];
@@ -1173,8 +1174,8 @@ var DADOS = /*__DADOS__*/null;
   var COLS = {
     cons: [['cd', 'Usado em'], ['com', 'OM'], ['cat', 'Ativo (WTG)'], ['cmat', 'Material'], ['cq', 'Quantidade'], ['cv', 'Custo'], ['ccf', 'Conferência']],
     pend: [['pom', 'OM'], ['pst', 'Status'], ['pdt', 'Abertura'], ['pdias', 'Dias em aberto'], ['pat', 'Ativo (WTG)'], ['pdesc', 'Descrição da pendência'], ['pus', 'Registrada por']],
-    consulta: [['om', 'Nº de ordem'], ['at', 'Ativo (WTG)'], ['dt', 'Data de abertura'], ['st', 'Status'], ['tp', 'Tipo de serviço'], ['desc', 'Descrição'], ['mat', 'Materiais usados'], ['pend', 'Pendências']],
-    conf: [['om', 'Nº de ordem'], ['at', 'Ativo (WTG)'], ['dt', 'Abertura'], ['st', 'Status'], ['cons', 'Consumido'], ['nc', 'Não consumido'], ['pp', 'Pendente'], ['np', 'Não pendente'], ['se', 'Conferência']]
+    consulta: [['om', 'Nº de ordem'], ['at', 'Ativo (WTG)'], ['dt', 'Data de abertura'], ['st', 'Status'], ['tp', 'Tipo de serviço'], ['desc', 'Descrição'], ['mat', 'Materiais usados'], ['tr', 'Troca'], ['pend', 'Pendências']],
+    conf: [['om', 'Nº de ordem'], ['at', 'Ativo (WTG)'], ['dt', 'Abertura'], ['st', 'Status'], ['cons', 'Troca confirmada'], ['nc', 'Não confirmada'], ['pp', 'Pendente'], ['np', 'Não pendente'], ['se', 'Conferência']]
   };
   // selo da conferência (mesmas regras do Painel de Turbinas)
   var SELOS = [null,
@@ -1193,6 +1194,8 @@ var DADOS = /*__DADOS__*/null;
   function temConsumoPeca(i) { if (consIni[i] < 0) return false; for (var k = consIni[i]; k < consFim[i]; k++) if (D.C.cf[k] !== 2) return true; return false; }
   var QF = [
     ['todas', 'Todas', function () { return true; }],
+    ['naoconf', 'Com troca não confirmada', function (i) { return conferenciaOM(i).nao > 0; }],
+    ['okconf', 'Só trocas confirmadas', function (i) { var c = conferenciaOM(i); return c.ok > 0 && !c.nao; }],
     ['comcons', 'Com consumo', function (i) { return consIni[i] >= 0; }],
     ['semcons', 'Sem consumo', function (i) { return consIni[i] < 0; }],
     ['nc', 'Troca descrita não consumida', function (i) { return naoConsumido(i).some(function (it) { return it[2] === 1; }); }],
@@ -1205,6 +1208,47 @@ var DADOS = /*__DADOS__*/null;
   function lista(itens, max) {
     if (!itens.length) return '<span class="nada">—</span>';
     return '<ul class="cell-list">' + itens.slice(0, max).join('') + (itens.length > max ? '<li class="more">+ ' + (itens.length - max) + ' (abra a OM)</li>' : '') + '</ul>';
+  }
+  // peça por peça: o que o texto diz que trocou × o que foi consumido (mesma conta na tabela, na ficha e no Excel)
+  var CONF_CACHE2 = {};
+  function conferenciaOM(i) {
+    if (CONF_CACHE2[i]) return CONF_CACHE2[i];
+    var O = D.O, C = D.C, itens = O.pi[i], ks = [], usados = {}, linhas = [], ok = 0, nao = 0;
+    if (consIni[i] >= 0) for (var k = consIni[i]; k < consFim[i]; k++) if (C.cf[k] !== 2) ks.push(k);
+    var nm = function (k) { return partesMaterial(D.materiais[C.m[k]]).nome; };
+    itens.forEach(function (it) {
+      var par = ks.filter(function (k) { return C.cf[k] === 0 && (C.pc[k] === it[0] || C.pc[k] === -3); });
+      par.forEach(function (k) { usados[k] = 1; });
+      var sit = it[2] === 0 ? 'ok' : it[2] === 2 ? 'conf' : grupo[i] === 1 ? 'aberta' : 'sem';
+      if (sit === 'ok') ok++; else nao++;
+      linhas.push({ sit: sit, peca: D.componentes[it[0]] + (it[1] && it[1].toLowerCase() !== D.componentes[it[0]].toLowerCase() ? ' (' + it[1] + ')' : ''), mat: par.map(nm) });
+    });
+    ks.forEach(function (k) {
+      if (usados[k]) return;
+      var cf = C.cf[k], sit = cf === 0 ? 'ok' : cf === 1 ? 'semTxt' : cf === 4 ? 'vazio' : 'conf';
+      if (sit === 'ok') ok++; else nao++;
+      linhas.push({ sit: sit, peca: cf === 0 ? (C.pc[k] === -2 ? 'citada no texto' : 'troca descrita') : '', mat: [nm(k)] });
+    });
+    return (CONF_CACHE2[i] = { ok: ok, nao: nao, linhas: linhas });
+  }
+  var SIT_ROT = { ok: ['ok', '✓', 'Troca confirmada'], sem: ['no', '✕', 'Trocada sem consumo'], aberta: ['pe', '…', 'Sem consumo ainda (OM em aberto)'],
+    conf: ['ch', '?', 'Conferir: consumo de tipo não reconhecido'], semTxt: ['pe', '?', 'Consumida sem troca no texto'], vazio: ['ch', '∅', 'Sem serviço executado'] };
+  function textoConf(l) {
+    if (l.sit === 'ok') return (l.peca && !/^(citada no texto|troca descrita)$/.test(l.peca) ? l.peca + ' → ' : '') + l.mat.join(', ');
+    if (l.sit === 'sem' || l.sit === 'aberta' || (l.sit === 'conf' && !l.mat.length)) return l.peca + ' (sem consumo)';
+    return l.mat.join(', ');
+  }
+  function resumoTroca(i) {
+    var c = conferenciaOM(i);
+    if (!c.ok && !c.nao) return '<span class="nada">—</span>';
+    return (c.ok ? '<span title="Troca confirmada"><span class="ic ok">✓</span>' + c.ok + '</span> ' : '') + (c.nao ? '<span title="Não confirmada"><span class="ic no">✕</span>' + c.nao + '</span>' : '');
+  }
+  function listaConf(c, quais, max) {
+    var it = c.linhas.filter(function (l) { return quais(l.sit); }).map(function (l) {
+      var r = SIT_ROT[l.sit];
+      return '<li title="' + esc(r[2]) + '"><span class="ic ' + r[0] + '">' + r[1] + '</span>' + esc(textoConf(l)) + '</li>';
+    });
+    return lista(it, max);
   }
   function linhaConf(i) {
     var O = D.O, g = grupo[i], cons = [], ps = pendSplit(i), se = SELOS[O.se[i]];
@@ -1222,8 +1266,8 @@ var DADOS = /*__DADOS__*/null;
       '<td style="white-space:nowrap;font-weight:500">' + esc(D.ativos[O.at[i]]) + '</td>' +
       '<td class="num" style="white-space:nowrap">' + dataBR(O.dt[i]) + '</td>' +
       '<td><span class="pill ' + ['f', 'a', 'c'][g] + '">' + esc(D.status[O.st[i]]) + '</span><div style="margin-top:4px;font-size:.74rem;color:var(--fg-2);min-width:260px;max-width:420px">' + realce(O.desc[i]) + '</div></td>' +
-      '<td class="cl">' + lista(cons, 4) + (cons.length ? '<div class="num" style="font-size:.76rem;margin-top:2px">' + fmtR.format(custoOM(i).v) + '</div>' : '') + '</td>' +
-      '<td class="cl">' + lista(nc, 4) + '</td>' +
+      '<td class="cl">' + listaConf(conferenciaOM(i), function (s2) { return s2 === 'ok'; }, 4) + (consIni[i] >= 0 ? '<div class="num" style="font-size:.76rem;margin-top:2px;color:var(--fg-2)">material: ' + fmtR.format(custoOM(i).v) + '</div>' : '') + '</td>' +
+      '<td class="cl">' + listaConf(conferenciaOM(i), function (s2) { return s2 !== 'ok'; }, 4) + '</td>' +
       '<td class="cl">' + lista(ps[0].map(pl), 3) + '</td>' +
       '<td class="cl">' + lista(ps[1].map(pl), 3) + '</td>' +
       '<td>' + (se ? '<span class="selo ' + se.cls + '" title="' + esc(se.dica) + '">' + se.ic + ' ' + se.rot + '</span>' : '<span class="nada" title="Sem troca de peça descrita e sem peça consumida">—</span>') + '</td></tr>';
@@ -1405,9 +1449,9 @@ var DADOS = /*__DADOS__*/null;
     $('#t-sub').textContent = UI.vista === 'cons' ? (function () { var v = 0; ord.forEach(function (k) { if (!D.C.s[k]) v += D.C.v[k]; }); return fmtN.format(ord.length) + ' materiais consumidos · ' + fmtR.format(v) + ' · a pesquisa desta aba procura no material, no código, na OM e na turbina; os filtros do topo também valem · toque numa linha para ver a OM'; })() :
       UI.vista === 'pend' ? fmtN.format(ord.length) + ' pendências · a pesquisa desta aba procura só nas pendências (número, descrição, turbina e quem registrou); parque, turbina e datas do topo também valem · toque numa linha para ver a OM'
       : fmtN.format(ord.length) + ' OMs · ' + (UI.vista === 'conf'
-      ? '"Não consumido" = peça que o serviço executado diz que trocou e não tem consumo do mesmo tipo · "Pendente" = pendência pendente ou em execução · toque numa linha para ver a OM'
+      ? 'Troca confirmada = a peça que o serviço executado diz que trocou tem o material consumido; Não confirmada = falta um dos dois · Pendente = pendência pendente ou em execução · toque numa linha para ver a OM'
       : 'toque numa linha para ler o serviço executado completo');
-    if (UI.vista === 'conf') $('#t-sub').innerHTML = esc($('#t-sub').textContent) + '<br><span class="ic ok">✓</span>bate com a troca descrita · <span class="ic no">✕</span>sem consumo (OM fechada) · <span class="ic pe">…</span>sem consumo ainda (OM em aberto) · <span class="ic pe">?</span>consumida sem troca no texto · <span class="ic ch">?</span>conferir';
+    if (UI.vista === 'conf') $('#t-sub').innerHTML = esc($('#t-sub').textContent) + '<br><span class="ic ok">✓</span>troca confirmada (peça do texto → material consumido) · <span class="ic no">✕</span>trocada sem consumo · <span class="ic pe">…</span>sem consumo ainda (OM em aberto) · <span class="ic pe">?</span>consumida sem troca no texto · <span class="ic ch">∅</span>sem serviço executado';
     $('#tb').innerHTML = !pag.length ? '<tr><td colspan="9"><div class="empty">' + (UI.vista === 'pend' ? 'Nenhuma pendência com esta pesquisa e filtros.' : UI.vista === 'cons' ? 'Nenhum material consumido com esta pesquisa e filtros.' : 'Nenhuma OM com estes filtros. Tente limpar a pesquisa ou incluir outros status.') + '</div></td></tr>' : UI.vista === 'pend' ? pag.map(linhaPend).join('') : UI.vista === 'cons' ? pag.map(linhaCons).join('') : UI.vista === 'conf' ? pag.map(linhaConf).join('') : pag.map(function (i) {
       var g = grupo[i], m = resumoMat(i), pn = pendDe[i] ? pendDe[i].length : 0;
       return '<tr data-i="' + i + '" tabindex="0">' +
@@ -1418,6 +1462,7 @@ var DADOS = /*__DADOS__*/null;
         '<td style="white-space:nowrap;color:var(--fg-2)">' + esc(D.tipos[O.tp[i]]) + '</td>' +
         '<td class="desc"><div class="d1">' + realce(O.desc[i]) + '</div></td>' +
         '<td class="mat">' + (m.n ? '<div class="m1">' + esc(m.txt) + '</div><div class="num" style="color:var(--fg)">' + fmtR.format(m.v) + '</div>' : (m.v ? '<span class="num">' + fmtR.format(m.v) + '</span>' : '—')) + '</td>' +
+        '<td style="white-space:nowrap">' + resumoTroca(i) + '</td>' +
         '<td><span class="pcount num' + (pn ? ' has' : '') + '">' + pn + '</span></td></tr>';
     }).join('');
     $('#tb').querySelectorAll('tr').forEach(function (tr) { for (var j = 0; j < tr.children.length; j++) tr.children[j].setAttribute('data-l', cols[j] ? cols[j][1] : ''); });
@@ -1489,25 +1534,27 @@ var DADOS = /*__DADOS__*/null;
     var NC = ['Consumida', 'Sem consumo', 'Conferir'];
     var linhas, larg;
     if (UI.vista === 'conf') {
-      linhas = [['Nº de ordem', 'Ativo (WTG)', 'Parque', 'Data de abertura', 'Status', 'Tipo de serviço', 'Descrição', 'Consumido', 'Custo de material (R$)', 'Não consumido', 'Pendente', 'Qtd. pendente', 'Não pendente', 'Qtd. não pendente', 'Conferência']];
+      linhas = [['Nº de ordem', 'Ativo (WTG)', 'Parque', 'Data de abertura', 'Status', 'Tipo de serviço', 'Descrição', 'Troca confirmada', 'Qtd. confirmada', 'Não confirmada', 'Qtd. não confirmada', 'Custo de material (R$)', 'Pendente', 'Qtd. pendente', 'Não pendente', 'Qtd. não pendente', 'Conferência']];
       ord.forEach(function (i) {
         var cons = [], ps = pendSplit(i), se = SELOS[O.se[i]];
         if (consIni[i] >= 0) for (var k = consIni[i]; k < consFim[i]; k++) cons.push(fmtQ.format(D.C.q[k]) + ' ' + D.C.u[k] + ' ' + partesMaterial(D.materiais[D.C.m[k]]).nome);
         var nc = naoConsumido(i).map(function (it) { return D.componentes[it[0]] + (it[1] ? ' (' + it[1] + ')' : '') + (it[2] === 2 ? ' [conferir]' : grupo[i] === 1 ? ' [OM em aberto]' : ''); });
         var pt = function (k) { return D.P.n[k] + ' - ' + D.P.desc[k] + ' (' + D.statusPend[D.P.st[k]] + ')'; };
+        var cc = conferenciaOM(i), okL = cc.linhas.filter(function (l) { return l.sit === 'ok'; }), naoL = cc.linhas.filter(function (l) { return l.sit !== 'ok'; });
         linhas.push([omLabel(O.om[i]), D.ativos[O.at[i]], D.parques[O.pq[i]], dataXL(O.dt[i]), D.status[O.st[i]], D.tipos[O.tp[i]], O.desc[i],
-          cons.join('\n'), Math.round(custoOM(i).v * 100) / 100, nc.join('\n'), ps[0].map(pt).join('\n'), ps[0].length, ps[1].map(pt).join('\n'), ps[1].length, se ? se.rot : '']);
+          okL.map(textoConf).join('\n'), cc.ok, naoL.map(function (l) { return SIT_ROT[l.sit][2] + ': ' + textoConf(l); }).join('\n'), cc.nao,
+          Math.round(custoOM(i).v * 100) / 100, ps[0].map(pt).join('\n'), ps[0].length, ps[1].map(pt).join('\n'), ps[1].length, se ? se.rot : '']);
       });
-      larg = [11, 12, 16, 12, 18, 20, 45, 50, 14, 40, 50, 10, 50, 10, 24];
+      larg = [11, 12, 16, 12, 18, 20, 45, 50, 10, 50, 10, 14, 50, 10, 50, 10, 24];
     } else {
-      linhas = [['Nº de ordem', 'Ativo (WTG)', 'Parque', 'Data de abertura', 'Status', 'Tipo de serviço', 'Descrição', 'Materiais usados', 'Custo de material (R$)', 'Pendências', 'Serviço executado']];
+      linhas = [['Nº de ordem', 'Ativo (WTG)', 'Parque', 'Data de abertura', 'Status', 'Tipo de serviço', 'Descrição', 'Materiais usados', 'Custo de material (R$)', 'Trocas confirmadas', 'Trocas não confirmadas', 'Pendências', 'Serviço executado']];
       ord.forEach(function (i) {
         var m = resumoMat(i);
         linhas.push([omLabel(O.om[i]), D.ativos[O.at[i]], D.parques[O.pq[i]], dataXL(O.dt[i]), D.status[O.st[i]], D.tipos[O.tp[i]], O.desc[i],
-          m.txt, Math.round(custoOM(i).v * 100) / 100, pendDe[i] ? pendDe[i].length : 0,
+          m.txt, Math.round(custoOM(i).v * 100) / 100, conferenciaOM(i).ok, conferenciaOM(i).nao, pendDe[i] ? pendDe[i].length : 0,
           corta(entradas(O.exec[i]).map(function (e) { return (e.h ? '[' + e.h + '] ' : '') + e.txt; }).join('\n\n'))]);
       });
-      larg = [11, 12, 16, 12, 18, 20, 45, 50, 14, 10, 90];
+      larg = [11, 12, 16, 12, 18, 20, 45, 50, 14, 10, 10, 10, 90];
     }
     var mats = [['Nº de ordem', 'Ativo (WTG)', 'Status da OM', 'Código', 'Material', 'Quantidade', 'Unidade', 'Custo total (R$)', 'Usado em', 'Preço fora do padrão', 'Conferência']];
     var pends = [['Nº pendência', 'Situação', 'Status', 'Descrição', 'Data de abertura', 'Data de conclusão', 'Usuário', 'Ativo', 'OM de origem', 'OM de execução']], vistas = {};
@@ -2153,7 +2200,7 @@ var DADOS = /*__DADOS__*/null;
     var corpo = ord.map(function (x) {
       if (linha) return linha(x);
       var O = D.O, i = x, m = resumoMat(i);
-      return '<tr><td>' + omLabel(O.om[i]) + '</td><td>' + esc(D.ativos[O.at[i]]) + '</td><td>' + dataBR(O.dt[i]) + '</td><td>' + esc(D.status[O.st[i]]) + '</td><td>' + esc(D.tipos[O.tp[i]]) + '</td><td>' + esc(O.desc[i]) + '</td><td>' + esc(m.txt) + (m.n ? ' (' + fmtR.format(m.v) + ')' : '') + '</td><td>' + (pendDe[i] ? pendDe[i].length : 0) + '</td></tr>';
+      return '<tr><td>' + omLabel(O.om[i]) + '</td><td>' + esc(D.ativos[O.at[i]]) + '</td><td>' + dataBR(O.dt[i]) + '</td><td>' + esc(D.status[O.st[i]]) + '</td><td>' + esc(D.tipos[O.tp[i]]) + '</td><td>' + esc(O.desc[i]) + '</td><td>' + esc(m.txt) + (m.n ? ' (' + fmtR.format(m.v) + ')' : '') + '</td><td>' + (function () { var cc = conferenciaOM(i); return (cc.ok ? '✓' + cc.ok + ' ' : '') + (cc.nao ? '✕' + cc.nao : ''); })() + '</td><td>' + (pendDe[i] ? pendDe[i].length : 0) + '</td></tr>';
     }).join('');
     var aba = ($('#tabs [aria-selected="true"]') || {}).textContent || 'Consulta';
     var filtros = [].slice.call(document.querySelectorAll('#ativos .tag')).map(function (t) { return t.firstChild.textContent; }).join(' · ');
@@ -2349,7 +2396,7 @@ var DADOS = /*__DADOS__*/null;
   function reiniciar(nd) {
     fecharFicha(); fecharPop();
     F.q = []; $('#q').value = ''; F.parque = {}; F.ativo = {}; F.ano = {}; F.mes = {}; F.status = {}; F.tipo = {}; F.falha = {}; F.material = null; matOMs = null; F.de = F.ate = '';
-    UI.page = 0; UI.qf = 'todas'; MAPA = null; chaveTurb = {}; UI.pBusca = ''; UI.cBusca = ''; hayC = null; if ($('#pq-pend') || $('#pq-cons')) $('#qf').innerHTML = '';
+    UI.page = 0; UI.qf = 'todas'; MAPA = null; chaveTurb = {}; CONF_CACHE2 = {}; UI.pBusca = ''; UI.cBusca = ''; hayC = null; if ($('#pq-pend') || $('#pq-cons')) $('#qf').innerHTML = '';
     iniciar(nd);
   }
 
