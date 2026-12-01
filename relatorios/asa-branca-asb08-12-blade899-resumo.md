@@ -1,7 +1,7 @@
 **Empresa MegaWind – Cliente: Invenergy/Essentia**
 
 - **Tipo de atividade:** externa, com acesso por corda
-- **Defeito:** trinca tranversal casca PS
+- **Defeito:** trinca transversal casca PS
 - **Início:** 23/11/2026
 - **Final:** 27/11/2026
 
