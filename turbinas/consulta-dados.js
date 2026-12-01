@@ -75,7 +75,14 @@
     return out;
   }
   // o texto cita a peça (apelido) num trecho que também tem verbo de troca/instalação?
-  function trocaNoTexto(exec, nome) {
+  var PECAS_TODAS = [];
+  APELIDOS.forEach(function (a) { a[1].forEach(function (w) { if (PECAS_TODAS.indexOf(w) < 0) PECAS_TODAS.push(w); }); });
+  ['pino', 'retentor', 'eixo', 'tampa', 'case', 'redutor', 'acoplamento', 'mola', 'sapata', 'caliper', 'disco'].forEach(function (w) { if (PECAS_TODAS.indexOf(w) < 0) PECAS_TODAS.push(w); });
+  PECAS_TODAS.sort(function (a, b) { return b.length - a.length; });
+  // coisas que não são peça mas podem ser "o mesmo / a mesma" (máquina, turbina, sistema…)
+  var BLOQ = /^(maquina|turbina|wtg|sistema|axis|axi|falha|atividade|equipe|tecnico|hub|nacele|torre|area|plataforma)s?$/;
+  var PECA_RE = new RegExp('\\b(?:maquina|turbina|wtg|sistema|axis|axi|falha|atividade|equipe|tecnico|hub|nacele|torre|area|plataforma|w[a-z]{3}|ae[a-z]{2}|' + PECAS_TODAS.map(function (w) { return w.replace(/[-]/g, '\\$&'); }).join('|') + ')s?\\b', 'g');
+  function trocaNoTexto(exec, nome, desc) {
     var t = semAc(exec);
     if (!t.trim()) return null;
     // frases de rotina que citam a peça sem trocar: "teste de baterias", "sem necessidade de troca"
@@ -95,6 +102,28 @@
           var jan = fr.slice(Math.max(0, p - r), p + ap[j].length + r);
           if (VERBO.test(jan) && !NEGA.test(jan)) return true;
         }
+      }
+    }
+    // "foi realizada a substituição da mesma": vale se a última peça citada antes de "mesma" (na frase ou na anterior) é esta
+    var MESMO = /\b(d?[oa]s? mesm[oa]s?)\b/;
+    for (var f2 = 0; f2 < frases.length; f2++) {
+      var fr2 = frases[f2], mm = MESMO.exec(fr2);
+      if (!mm || NEGA.test(fr2)) continue;
+      // o verbo de troca colado no "mesmo": "substituição do mesmo", "o mesmo foi substituído"
+      if (!VERBO.test(fr2.slice(Math.max(0, mm.index - 35), mm.index + mm[0].length + 35))) continue;
+      var antes = (f2 ? frases[f2 - 1] + ' ' : '') + fr2.slice(0, mm.index), ultima = null, um;
+      PECA_RE.lastIndex = 0;
+      while ((um = PECA_RE.exec(antes))) ultima = um[0];
+      if (ultima && !BLOQ.test(ultima) && ap.some(function (w) { return w === ultima || ultima.indexOf(w) === 0 || w.indexOf(ultima) === 0; })) return true;
+    }
+    // a descrição da OM pede a troca da peça ("Trocar a bomba de lubrificação") e o serviço executado diz que substituiu
+    var d = semAc(desc), citaEsta = ap.some(function (w) { return t.indexOf(w) >= 0; });
+    PECA_RE.lastIndex = 0;
+    var citaOutra = (t.match(PECA_RE) || []).some(function (w) { return !ap.some(function (a) { return a === w || w.indexOf(a) === 0 || a.indexOf(w) === 0; }); });
+    if (d && VERBO.test(t) && !NEGA.test(t) && (citaEsta || !citaOutra)) {
+      for (var j2 = 0; j2 < ap.length; j2++) {
+        var q = d.indexOf(ap[j2]);
+        if (q >= 0 && VERBO.test(d.slice(Math.max(0, q - 40), q + ap[j2].length + 40))) return true;
       }
     }
     return false;
@@ -266,8 +295,20 @@
   var mudou = {};
   C.cf.forEach(function (v, k) {
     if (v !== 1) return;
-    var i = C.o[k], r = trocaNoTexto(O.exec[i], dMat.lista[C.m[k]]);
+    var i = C.o[k], r = trocaNoTexto(O.exec[i], dMat.lista[C.m[k]], O.desc[i]);
     if (r === null) { C.cf[k] = 4; mudou[i] = 1; } else if (r) { C.cf[k] = 0; C.pc[k] = -2; mudou[i] = 1; }
+  });
+  Object.keys(mudou).forEach(function (i) {
+    i = +i;
+    (porOMc[i] || []).forEach(function (k) {
+      if (C.cf[k] !== 0 || C.pc[k] !== -2) return;
+      var ap = apelidosDe(dMat.lista[C.m[k]]);
+      O.pi[i].forEach(function (it) {
+        if (it[2] !== 1) return;
+        var txt = semAc(it[1]);
+        if (ap.some(function (w) { return txt.indexOf(w) >= 0; })) { it[2] = 0; C.pc[k] = it[0]; }
+      });
+    });
   });
   Object.keys(mudou).forEach(function (i) {
     i = +i;
@@ -310,5 +351,5 @@
     return wb.SheetNames.filter(function (n) { return /^Ordens de manuten|^Consumo de materiais|^Pend/i.test(n); });
   }
 
-  return { montar: montar, abasReconhecidas: abasReconhecidas };
+  return { montar: montar, abasReconhecidas: abasReconhecidas, trocaNoTexto: trocaNoTexto };
 });
