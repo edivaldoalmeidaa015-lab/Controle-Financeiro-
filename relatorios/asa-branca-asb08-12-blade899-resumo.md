@@ -1,4 +1,4 @@
-# Blade #899 – Turbina ASB08-12
+# Blade #899
 
 **Parque Eólico Asa Branca – MegaWind – Cliente: Invenergy/Essentia**
 
@@ -46,7 +46,6 @@ A equipe removeu os consumíveis e fez a pós-cura do laminado. O teste de durez
 **OBSERVAÇÕES**
 - Houve 7 horas de standby no dia 24/11 por vento forte.
 - No 5º dia a jornada foi estendida (06:00 às 19:00) para concluir o acabamento e a pintura e entregar a máquina em operação.
-- Todas as etapas seguiram a sequência padrão: remoção do dano → núcleo → laminação → pós-cura → teste de dureza → putty → pintura.
 
 ---
 
