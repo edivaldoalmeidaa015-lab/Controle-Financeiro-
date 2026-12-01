@@ -286,6 +286,8 @@ td.mat .m1 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: ve
 .cell-list .more { color: var(--fg-3); }
 td.cl { min-width: 190px; max-width: 280px; }
 .nada { color: var(--fg-3); }
+.trecho { display: block; font-size: .74rem; line-height: 1.35; color: var(--fg-2); font-style: italic; margin-top: 3px; max-width: 420px; overflow-wrap: anywhere; }
+.nota-leitura { font-size: .78rem; color: var(--fg-2); background: var(--bg-2, rgba(127,127,127,.08)); border-left: 3px solid var(--s-aberta, #c80); padding: 5px 8px; margin: 0 0 8px; border-radius: 4px; }
 .ic { display: inline-block; width: 1.1em; text-align: center; font-weight: 700; margin-right: 2px; }
 .ic.ok { color: var(--good); } .ic.no { color: var(--bad); } .ic.pe { color: var(--s-aberta); } .ic.ch { color: var(--fg-3); }
 .selo { display: inline-flex; gap: 5px; align-items: center; border-radius: 4px; padding: 2px 7px; font-size: .72rem; font-weight: 600; white-space: nowrap; border: 1px solid var(--line); }
@@ -1179,13 +1181,14 @@ var DADOS = /*__DADOS__*/null;
   };
   // selo da conferência (mesmas regras do Painel de Turbinas)
   var SELOS = [null,
-    { rot: 'Troca confirmada', cls: 'ok', ic: '✓', dica: 'As peças consumidas aparecem como trocadas ou instaladas no serviço executado.' },
-    { rot: 'Confirmada em parte', cls: 'alerta', ic: '!', dica: 'Parte bate com o consumo; sobra peça descrita sem consumo ou peça consumida sem a troca descrita.' },
-    { rot: 'Difere do consumo', cls: 'ruim', ic: '≠', dica: 'O texto cita um tipo de peça e o consumo é de outro: confira qual foi trocada.' },
-    { rot: 'Troca sem consumo', cls: 'ruim', ic: '✕', dica: 'OM fechada: o texto diz que trocou, mas nenhuma peça foi consumida. Falta lançar o consumo ou a troca não aconteceu.' },
-    { rot: 'Consumo sem troca no texto', cls: 'alerta', ic: '?', dica: 'Saiu peça para a OM, mas o serviço executado não diz que ela foi trocada.' },
-    { rot: 'Sem serviço executado', cls: 'alerta', ic: '∅', dica: 'Saiu peça para a OM, mas o serviço executado está em branco: não dá para conferir se a peça foi trocada. Peça ao técnico para escrever o que foi feito.' }];
-  var SELO_ORD = [0, 1, 3, 5, 6, 4, 7];
+    { rot: 'Troca confirmada', cls: 'ok', ic: '✓', dica: 'Cada peça consumida aparece no serviço executado como trocada ou instalada (veja o trecho).' },
+    { rot: 'Confirmada em parte', cls: 'alerta', ic: '!', dica: 'Parte das peças está confirmada no texto; outra parte não (veja peça por peça).' },
+    { rot: 'Texto e consumo diferentes', cls: 'ruim', ic: '≠', dica: 'O texto cita a troca de uma peça e o consumo lançado é de outra peça, que o texto não cita.' },
+    { rot: 'Troca sem consumo lançado', cls: 'ruim', ic: '✕', dica: 'OM fechada: o serviço executado cita a troca de uma peça, mas não há consumo dela lançado nesta OM.' },
+    { rot: 'Texto não cita a peça', cls: 'alerta', ic: '?', dica: 'Há peça consumida nesta OM e o serviço executado não cita essa peça (nem por apelido).' },
+    { rot: 'Serviço executado em branco', cls: 'alerta', ic: '∅', dica: 'Há peça consumida, mas o serviço executado está em branco: não dá para conferir.' },
+    { rot: 'Conferir no texto', cls: 'alerta', ic: '?', dica: 'O texto cita a peça, mas a leitura automática não tem certeza de que foi trocada nesta OM. Leia o trecho.' }];
+  var SELO_ORD = [0, 1, 3, 5, 6, 4, 7, 2];
   var PEND_ABERTA = function (k) { return !/conclu|cancel|fechad|finaliz/i.test(D.statusPend[D.P.st[k]]); };
   function pendSplit(i) {
     var a = [], b = []; (pendDe[i] || []).forEach(function (k) { (PEND_ABERTA(k) ? a : b).push(k); }); return [a, b];
@@ -1198,12 +1201,13 @@ var DADOS = /*__DADOS__*/null;
     ['okconf', 'Só trocas confirmadas', function (i) { var c = conferenciaOM(i); return c.ok > 0 && !c.nao; }],
     ['comcons', 'Com consumo', function (i) { return consIni[i] >= 0; }],
     ['semcons', 'Sem consumo', function (i) { return consIni[i] < 0; }],
-    ['nc', 'Troca descrita não consumida', function (i) { return naoConsumido(i).some(function (it) { return it[2] === 1; }); }],
-    ['cst', 'Consumo sem troca no texto', function (i) { if (consIni[i] < 0) return false; for (var k = consIni[i]; k < consFim[i]; k++) if (D.C.cf[k] === 1) return true; return false; }],
+    ['nc', 'Troca sem consumo lançado', function (i) { return naoConsumido(i).some(function (it) { return it[2] === 1; }); }],
+    ['cst', 'Texto não cita a peça consumida', function (i) { if (consIni[i] < 0) return false; for (var k = consIni[i]; k < consFim[i]; k++) if (D.C.cf[k] === 1) return true; return false; }],
     ['pp', 'Com pendência pendente', function (i) { return pendSplit(i)[0].length > 0; }],
     ['np', 'Sem pendência pendente', function (i) { return !pendSplit(i)[0].length; }],
     ['ok', 'Troca confirmada', function (i) { return D.O.se[i] === 1; }],
-    ['semexec', 'Sem serviço executado', function (i) { if (consIni[i] < 0) return false; for (var k = consIni[i]; k < consFim[i]; k++) if (D.C.cf[k] === 4) return true; return false; }]
+    ['conferir', 'Conferir no texto', function (i) { return conferenciaOM(i).linhas.some(function (l) { return l.sit === 'conf'; }); }],
+    ['semexec', 'Serviço executado em branco', function (i) { if (consIni[i] < 0) return false; for (var k = consIni[i]; k < consFim[i]; k++) if (D.C.cf[k] === 4) return true; return false; }]
   ];
   function lista(itens, max) {
     if (!itens.length) return '<span class="nada">—</span>';
@@ -1217,27 +1221,30 @@ var DADOS = /*__DADOS__*/null;
     if (consIni[i] >= 0) for (var k = consIni[i]; k < consFim[i]; k++) if (C.cf[k] !== 2) ks.push(k);
     var nm = function (k) { return partesMaterial(D.materiais[C.m[k]]).nome; };
     itens.forEach(function (it) {
-      var par = ks.filter(function (k) { return C.cf[k] === 0 && (C.pc[k] === it[0] || C.pc[k] === -3); });
+      // it[4]: consumos ligados a esta peça do texto; it[3]: o trecho do serviço executado
+      var par = it[4] ? it[4].slice() : ks.filter(function (k) { return C.cf[k] === 0 && (C.pc[k] === it[0] || C.pc[k] === -3); });
       par.forEach(function (k) { usados[k] = 1; });
       var sit = it[2] === 0 ? 'ok' : it[2] === 2 ? 'conf' : grupo[i] === 1 ? 'aberta' : 'sem';
       if (sit === 'ok') ok++; else nao++;
-      linhas.push({ sit: sit, peca: D.componentes[it[0]] + (it[1] && it[1].toLowerCase() !== D.componentes[it[0]].toLowerCase() ? ' (' + it[1] + ')' : ''), mat: par.map(nm) });
+      linhas.push({ sit: sit, peca: D.componentes[it[0]] + (it[1] && it[1].toLowerCase() !== D.componentes[it[0]].toLowerCase() ? ' (' + it[1] + ')' : ''), mat: par.map(nm), tx: it[3] || '' });
     });
     ks.forEach(function (k) {
       if (usados[k]) return;
       var cf = C.cf[k], sit = cf === 0 ? 'ok' : cf === 1 ? 'semTxt' : cf === 4 ? 'vazio' : 'conf';
       if (sit === 'ok') ok++; else nao++;
-      linhas.push({ sit: sit, peca: cf === 0 ? (C.pc[k] === -2 ? 'citada no texto' : 'troca descrita') : '', mat: [nm(k)] });
+      linhas.push({ sit: sit, peca: '', mat: [nm(k)], tx: C.tx ? C.tx[k] || '' : '' });
     });
     return (CONF_CACHE2[i] = { ok: ok, nao: nao, linhas: linhas });
   }
-  var SIT_ROT = { ok: ['ok', '✓', 'Troca confirmada'], sem: ['no', '✕', 'Trocada sem consumo'], aberta: ['pe', '…', 'Sem consumo ainda (OM em aberto)'],
-    conf: ['ch', '?', 'Conferir: consumo de tipo não reconhecido'], semTxt: ['pe', '?', 'Consumida sem troca no texto'], vazio: ['ch', '∅', 'Sem serviço executado'] };
+  // frases só com fatos que a pessoa pode conferir no texto e no consumo
+  var SIT_ROT = { ok: ['ok', '✓', 'Troca confirmada no texto'], sem: ['no', '✕', 'Texto cita a troca · sem consumo dela lançado'], aberta: ['pe', '…', 'Sem consumo ainda (OM em aberto)'],
+    conf: ['ch', '?', 'Conferir no texto'], semTxt: ['pe', '?', 'Consumo lançado · texto não cita a peça'], vazio: ['ch', '∅', 'Serviço executado em branco'] };
   function textoConf(l) {
-    if (l.sit === 'ok') return (l.peca && !/^(citada no texto|troca descrita)$/.test(l.peca) ? l.peca + ' → ' : '') + l.mat.join(', ');
+    if (l.sit === 'ok') return (l.peca ? l.peca + ' → ' : '') + l.mat.join(', ');
     if (l.sit === 'sem' || l.sit === 'aberta' || (l.sit === 'conf' && !l.mat.length)) return l.peca + ' (sem consumo)';
-    return l.mat.join(', ');
+    return (l.peca ? l.peca + ' → ' : '') + l.mat.join(', ');
   }
+  function curto(t, n) { t = String(t || ''); return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : t; }
   function resumoTroca(i) {
     var c = conferenciaOM(i);
     if (!c.ok && !c.nao) return '<span class="nada">—</span>';
@@ -1246,19 +1253,19 @@ var DADOS = /*__DADOS__*/null;
   function listaConf(c, quais, max) {
     var it = c.linhas.filter(function (l) { return quais(l.sit); }).map(function (l) {
       var r = SIT_ROT[l.sit];
-      return '<li title="' + esc(r[2]) + '"><span class="ic ' + r[0] + '">' + r[1] + '</span>' + esc(textoConf(l)) + '</li>';
+      return '<li title="' + esc(r[2] + (l.tx ? ' — Texto: “' + curto(l.tx, 300) + '”' : '')) + '"><span class="ic ' + r[0] + '">' + r[1] + '</span>' + esc(textoConf(l)) + '</li>';
     });
     return lista(it, max);
   }
   function linhaConf(i) {
     var O = D.O, g = grupo[i], cons = [], ps = pendSplit(i), se = SELOS[O.se[i]];
     if (consIni[i] >= 0) for (var k = consIni[i]; k < consFim[i]; k++) {
-      var cf = D.C.cf[k], ic = cf === 4 ? '<span class="ic ch" title="OM sem serviço executado: não dá para conferir">∅</span>' : cf === 1 ? '<span class="ic pe" title="Consumida sem troca descrita no texto">?</span>' : cf === 0 && O.pi[i].length ? '<span class="ic ok" title="Bate com a troca descrita">✓</span>' : '';
+      var cf = D.C.cf[k], ic = cf === 4 ? '<span class="ic ch" title="Serviço executado em branco: não dá para conferir">∅</span>' : cf === 1 ? '<span class="ic pe" title="Consumo lançado · texto não cita a peça">?</span>' : cf === 3 ? '<span class="ic ch" title="Conferir no texto">?</span>' : cf === 0 ? '<span class="ic ok" title="Troca confirmada no texto">✓</span>' : '';
       cons.push('<li title="' + esc(D.materiais[D.C.m[k]]) + '">' + ic + '<span class="q">' + fmtQ.format(D.C.q[k]) + ' ' + esc(D.C.u[k]) + '</span> ' + esc(partesMaterial(D.materiais[D.C.m[k]]).nome) + '</li>');
     }
     var nc = naoConsumido(i).map(function (it) {
       var conf = it[2] === 2;
-      return '<li title="' + (conf ? 'Há consumo de tipo não reconhecido: confira se é esta peça' : g === 1 ? 'OM em aberto: o consumo ainda pode ser lançado' : 'Descrita como trocada no serviço executado, sem consumo') + '"><span class="ic ' + (conf ? 'ch' : g === 1 ? 'pe' : 'no') + '">' + (conf ? '?' : g === 1 ? '…' : '✕') + '</span>' + esc(D.componentes[it[0]]) + (it[1] && it[1].toLowerCase() !== D.componentes[it[0]].toLowerCase() ? ': ' + esc(it[1]) : '') + '</li>';
+      return '<li title="' + (conf ? 'Conferir no texto' : g === 1 ? 'OM em aberto: o consumo ainda pode ser lançado' : 'Texto cita a troca · sem consumo dela lançado') + '"><span class="ic ' + (conf ? 'ch' : g === 1 ? 'pe' : 'no') + '">' + (conf ? '?' : g === 1 ? '…' : '✕') + '</span>' + esc(D.componentes[it[0]]) + (it[1] && it[1].toLowerCase() !== D.componentes[it[0]].toLowerCase() ? ': ' + esc(it[1]) : '') + '</li>';
     });
     var pl = function (k) { return '<li title="' + esc(D.P.desc[k]) + '"><span class="q mono">' + esc(D.P.n[k]) + '</span> ' + esc(D.P.desc[k]) + ' <span class="nada">(' + esc(D.statusPend[D.P.st[k]].toLowerCase()) + ')</span></li>'; };
     return '<tr data-i="' + i + '" tabindex="0">' +
@@ -1273,13 +1280,13 @@ var DADOS = /*__DADOS__*/null;
       '<td>' + (se ? '<span class="selo ' + se.cls + '" title="' + esc(se.dica) + '">' + se.ic + ' ' + se.rot + '</span>' : '<span class="nada" title="Sem troca de peça descrita e sem peça consumida">—</span>') + '</td></tr>';
   }
   // ---- aba Consumo: uma linha por material consumido ----
-  var CSIT = [['todos', 'Todos'], ['pecas', 'Só peças'], ['consum', 'Material de consumo'], ['semtexto', 'Peça sem troca no texto'], ['semexec', 'OM sem serviço executado'], ['preco', 'Preço fora do padrão']];
-  var CF_ROT = ['Bate com a troca descrita', 'Peça sem troca no texto', 'Material de consumo', 'Tipo não reconhecido', 'OM sem serviço executado'];
+  var CSIT = [['todos', 'Todos'], ['pecas', 'Só peças'], ['consum', 'Material de consumo'], ['semtexto', 'Texto não cita a peça'], ['conferir', 'Conferir no texto'], ['semexec', 'Serviço executado em branco'], ['preco', 'Preço fora do padrão']];
+  var CF_ROT = ['Troca confirmada no texto', 'Texto não cita a peça', 'Material de consumo', 'Conferir no texto', 'Serviço executado em branco'];
   var hayC = null;
   function filtroSitCons(v) {
     var C = D.C;
     return v === 'pecas' ? function (k) { return C.cf[k] !== 2; } : v === 'consum' ? function (k) { return C.cf[k] === 2; } :
-      v === 'semtexto' ? function (k) { return C.cf[k] === 1; } : v === 'semexec' ? function (k) { return C.cf[k] === 4; } : v === 'preco' ? function (k) { return C.s[k] === 1; } : function () { return true; };
+      v === 'semtexto' ? function (k) { return C.cf[k] === 1; } : v === 'conferir' ? function (k) { return C.cf[k] === 3; } : v === 'semexec' ? function (k) { return C.cf[k] === 4; } : v === 'preco' ? function (k) { return C.s[k] === 1; } : function () { return true; };
   }
   function consDaAba() {
     var C = D.C, tq = termos(UI.cBusca), out = [];
@@ -1315,7 +1322,7 @@ var DADOS = /*__DADOS__*/null;
       '<td class="desc">' + realce(pm.nome, tq) + (pm.cod ? ' <span class="mono" style="color:var(--fg-3);font-size:.72rem">' + realce(pm.cod, tq) + '</span>' : '') + '</td>' +
       '<td class="num" style="white-space:nowrap;text-align:right">' + fmtQ.format(C.q[k]) + ' ' + esc(C.u[k]) + '</td>' +
       '<td class="num" style="white-space:nowrap;text-align:right">' + fmtR2.format(C.v[k]) + (C.s[k] ? '<div><span class="flag">fora do total</span></div>' : '') + '</td>' +
-      '<td><span class="pill ' + cls + '">' + CF_ROT[cf] + '</span></td></tr>';
+      '<td><span class="pill ' + cls + '">' + CF_ROT[cf] + '</span>' + (C.tx && C.tx[k] && cf !== 2 ? '<div class="trecho" title="' + esc(C.tx[k]) + '">“' + esc(curto(C.tx[k], 130)) + '”</div>' : '') + '</td></tr>';
   }
   function barraCons() {
     if (!$('#pq-cons')) {
@@ -1449,9 +1456,9 @@ var DADOS = /*__DADOS__*/null;
     $('#t-sub').textContent = UI.vista === 'cons' ? (function () { var v = 0; ord.forEach(function (k) { if (!D.C.s[k]) v += D.C.v[k]; }); return fmtN.format(ord.length) + ' materiais consumidos · ' + fmtR.format(v) + ' · a pesquisa desta aba procura no material, no código, na OM e na turbina; os filtros do topo também valem · toque numa linha para ver a OM'; })() :
       UI.vista === 'pend' ? fmtN.format(ord.length) + ' pendências · a pesquisa desta aba procura só nas pendências (número, descrição, turbina e quem registrou); parque, turbina e datas do topo também valem · toque numa linha para ver a OM'
       : fmtN.format(ord.length) + ' OMs · ' + (UI.vista === 'conf'
-      ? 'Troca confirmada = a peça que o serviço executado diz que trocou tem o material consumido; Não confirmada = falta um dos dois · Pendente = pendência pendente ou em execução · toque numa linha para ver a OM'
+      ? 'Troca confirmada = o serviço executado cita a troca da peça e ela foi consumida; Não confirmada = falta um dos dois ou precisa conferir · Pendente = pendência pendente ou em execução · toque numa linha para ver a OM'
       : 'toque numa linha para ler o serviço executado completo');
-    if (UI.vista === 'conf') $('#t-sub').innerHTML = esc($('#t-sub').textContent) + '<br><span class="ic ok">✓</span>troca confirmada (peça do texto → material consumido) · <span class="ic no">✕</span>trocada sem consumo · <span class="ic pe">…</span>sem consumo ainda (OM em aberto) · <span class="ic pe">?</span>consumida sem troca no texto · <span class="ic ch">∅</span>sem serviço executado';
+    if (UI.vista === 'conf') $('#t-sub').innerHTML = esc($('#t-sub').textContent) + '<br><span class="ic ok">✓</span>troca confirmada no texto · <span class="ic no">✕</span>texto cita a troca, sem consumo dela · <span class="ic pe">…</span>sem consumo ainda (OM em aberto) · <span class="ic pe">?</span>consumo lançado, texto não cita a peça · <span class="ic ch">?</span>conferir no texto · <span class="ic ch">∅</span>serviço executado em branco<br><b>Leitura automática:</b> passe o mouse (ou abra a OM) para ver o trecho do texto antes de cobrar alguém.';
     $('#tb').innerHTML = !pag.length ? '<tr><td colspan="9"><div class="empty">' + (UI.vista === 'pend' ? 'Nenhuma pendência com esta pesquisa e filtros.' : UI.vista === 'cons' ? 'Nenhum material consumido com esta pesquisa e filtros.' : 'Nenhuma OM com estes filtros. Tente limpar a pesquisa ou incluir outros status.') + '</div></td></tr>' : UI.vista === 'pend' ? pag.map(linhaPend).join('') : UI.vista === 'cons' ? pag.map(linhaCons).join('') : UI.vista === 'conf' ? pag.map(linhaConf).join('') : pag.map(function (i) {
       var g = grupo[i], m = resumoMat(i), pn = pendDe[i] ? pendDe[i].length : 0;
       return '<tr data-i="' + i + '" tabindex="0">' +
@@ -1500,15 +1507,15 @@ var DADOS = /*__DADOS__*/null;
     var ord = UI.ultimaOrd || [], O = D.O;
     if (!ord.length) { aviso(UI.vista === 'pend' ? 'Nenhuma pendência na tabela para exportar.' : UI.vista === 'cons' ? 'Nenhum material na tabela para exportar.' : 'Nenhuma OM na tabela para exportar.'); return; }
     if (UI.vista === 'cons') {
-      var C = D.C, lc = [['Usado em', 'Nº de ordem', 'Ativo (WTG)', 'Parque', 'Status da OM', 'Código', 'Material', 'Quantidade', 'Unidade', 'Custo total (R$)', 'Preço fora do padrão', 'Conferência', 'Descrição da OM']];
+      var C = D.C, lc = [['Usado em', 'Nº de ordem', 'Ativo (WTG)', 'Parque', 'Status da OM', 'Código', 'Material', 'Quantidade', 'Unidade', 'Custo total (R$)', 'Preço fora do padrão', 'Conferência', 'Trecho do serviço executado', 'Descrição da OM']];
       ord.forEach(function (k) {
         var i = C.o[k], pm = partesMaterial(D.materiais[C.m[k]]);
-        lc.push([dataXL(C.d[k]), omLabel(O.om[i]), D.ativos[O.at[i]], D.parques[O.pq[i]], D.status[O.st[i]], pm.cod, pm.nome, C.q[k], C.u[k], C.v[k], C.s[k] ? 'Sim (fora do total)' : 'Não', CF_ROT[C.cf[k]], O.desc[i]]);
+        lc.push([dataXL(C.d[k]), omLabel(O.om[i]), D.ativos[O.at[i]], D.parques[O.pq[i]], D.status[O.st[i]], pm.cod, pm.nome, C.q[k], C.u[k], C.v[k], C.s[k] ? 'Sim (fora do total)' : 'Não', CF_ROT[C.cf[k]], C.tx && C.cf[k] !== 2 ? C.tx[k] || '' : '', O.desc[i]]);
       });
       var fc = [['Consulta de OMs: consumo exportado em ' + new Date().toLocaleString('pt-BR')], ['Materiais', ord.length], ['Pesquisa', UI.cBusca || '(nenhuma)'], ['Mostrando', (CSIT.filter(function (o) { return o[0] === UI.cSit; })[0] || ['', ''])[1]]];
       [].slice.call(document.querySelectorAll('#ativos .tag')).forEach(function (t) { fc.push(['Filtro', t.firstChild.textContent]); });
       var wbc = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wbc, planilha(lc, [12, 11, 12, 16, 18, 14, 50, 10, 8, 14, 18, 24, 45]), 'Consumo');
+      XLSX.utils.book_append_sheet(wbc, planilha(lc, [12, 11, 12, 16, 18, 14, 50, 10, 8, 14, 18, 26, 60, 45]), 'Consumo');
       XLSX.utils.book_append_sheet(wbc, planilha(fc, [20, 80]), 'Filtros');
       var hc = new Date(), dc2 = function (n) { return String(n).padStart(2, '0'); };
       salvarArquivo('Consumo_material_' + hc.getFullYear() + dc2(hc.getMonth() + 1) + dc2(hc.getDate()) + '.xlsx', XLSX.write(wbc, { bookType: 'xlsx', type: 'array', compression: true }));
@@ -1530,7 +1537,7 @@ var DADOS = /*__DADOS__*/null;
       salvarArquivo('Pendencias_' + hj.getFullYear() + dd(hj.getMonth() + 1) + dd(hj.getDate()) + '.xlsx', XLSX.write(wbp, { bookType: 'xlsx', type: 'array', compression: true }));
       return;
     }
-    var CF = ['Confirmada pela troca descrita', 'Peça consumida sem troca no texto', 'Material de consumo / acessório', 'Tipo não reconhecido (conferir)', 'OM sem serviço executado'];
+    var CF = CF_ROT;
     var NC = ['Consumida', 'Sem consumo', 'Conferir'];
     var linhas, larg;
     if (UI.vista === 'conf') {
@@ -1542,7 +1549,8 @@ var DADOS = /*__DADOS__*/null;
         var pt = function (k) { return D.P.n[k] + ' - ' + D.P.desc[k] + ' (' + D.statusPend[D.P.st[k]] + ')'; };
         var cc = conferenciaOM(i), okL = cc.linhas.filter(function (l) { return l.sit === 'ok'; }), naoL = cc.linhas.filter(function (l) { return l.sit !== 'ok'; });
         linhas.push([omLabel(O.om[i]), D.ativos[O.at[i]], D.parques[O.pq[i]], dataXL(O.dt[i]), D.status[O.st[i]], D.tipos[O.tp[i]], O.desc[i],
-          okL.map(textoConf).join('\n'), cc.ok, naoL.map(function (l) { return SIT_ROT[l.sit][2] + ': ' + textoConf(l); }).join('\n'), cc.nao,
+          okL.map(function (l) { return textoConf(l) + (l.tx ? ' — “' + curto(l.tx, 200) + '”' : ''); }).join('\n'), cc.ok,
+          naoL.map(function (l) { return SIT_ROT[l.sit][2] + ': ' + textoConf(l) + (l.tx ? ' — “' + curto(l.tx, 200) + '”' : ''); }).join('\n'), cc.nao,
           Math.round(custoOM(i).v * 100) / 100, ps[0].map(pt).join('\n'), ps[0].length, ps[1].map(pt).join('\n'), ps[1].length, se ? se.rot : '']);
       });
       larg = [11, 12, 16, 12, 18, 20, 45, 50, 10, 50, 10, 14, 50, 10, 50, 10, 24];
@@ -1556,12 +1564,12 @@ var DADOS = /*__DADOS__*/null;
       });
       larg = [11, 12, 16, 12, 18, 20, 45, 50, 14, 10, 10, 10, 90];
     }
-    var mats = [['Nº de ordem', 'Ativo (WTG)', 'Status da OM', 'Código', 'Material', 'Quantidade', 'Unidade', 'Custo total (R$)', 'Usado em', 'Preço fora do padrão', 'Conferência']];
+    var mats = [['Nº de ordem', 'Ativo (WTG)', 'Status da OM', 'Código', 'Material', 'Quantidade', 'Unidade', 'Custo total (R$)', 'Usado em', 'Preço fora do padrão', 'Conferência', 'Trecho do serviço executado']];
     var pends = [['Nº pendência', 'Situação', 'Status', 'Descrição', 'Data de abertura', 'Data de conclusão', 'Usuário', 'Ativo', 'OM de origem', 'OM de execução']], vistas = {};
     ord.forEach(function (i) {
       if (consIni[i] >= 0) for (var k = consIni[i]; k < consFim[i]; k++) {
         var pm = partesMaterial(D.materiais[D.C.m[k]]);
-        mats.push([omLabel(O.om[i]), D.ativos[O.at[i]], D.status[O.st[i]], pm.cod, pm.nome, D.C.q[k], D.C.u[k], D.C.v[k], dataXL(D.C.d[k]), D.C.s[k] ? 'Sim (fora do total)' : 'Não', CF[D.C.cf[k]]]);
+        mats.push([omLabel(O.om[i]), D.ativos[O.at[i]], D.status[O.st[i]], pm.cod, pm.nome, D.C.q[k], D.C.u[k], D.C.v[k], dataXL(D.C.d[k]), D.C.s[k] ? 'Sim (fora do total)' : 'Não', CF[D.C.cf[k]], D.C.tx && D.C.cf[k] !== 2 ? D.C.tx[k] || '' : '']);
       }
       (pendDe[i] || []).forEach(function (k) {
         if (vistas[k]) return; vistas[k] = 1;
@@ -1688,7 +1696,7 @@ var DADOS = /*__DADOS__*/null;
     pessoas: ['Pendências abertas por pessoa', [['O que é', 'Pendências pendentes ou em execução, por quem registrou no Manusis (coluna "Usuário").'], ['Atenção', 'Quem registra nem sempre é quem resolve. Muitas pendências com uma pessoa só pode indicar que ela registra pela equipe toda.'], ['O que fazer', 'Toque no nome para ver a lista, das mais antigas para as mais novas.']]],
     idade: ['Há quanto tempo as pendências estão abertas', [['O que é', 'As pendências ainda abertas, separadas pelo tempo desde a abertura.'], ['Referência', 'Pendência deve ser resolvida na próxima ida à turbina. Mais de 90 dias é atraso; de segurança (HSE), mais de 30 dias já é crítico.'], ['O que fazer', 'Toque numa faixa para ver a lista na tabela e combine prazo com cada equipe, começando pelas de segurança.']]],
     atras: ['Preventivas atrasadas', [['O que é', 'OMs de tipo preventivo programadas há mais de 30 dias e ainda não fechadas (sem as canceladas), por turbina.'], ['Por que importa', 'Preventiva atrasada vira corretiva: a falha aparece antes da manutenção.'], ['O que fazer', 'Toque numa turbina para ver as OMs dela, ou em "Ver todas na tabela".']]],
-    corrigir: ['Corrigir no Manusis', [['O que é', 'Três tipos de lançamento que deixam o custo e o estoque errados.'], ['Os três', '<ul><li><b>Preço fora do padrão</b>: preço unitário muito acima do normal do material (ex.: óleo por litro com preço do tambor). Fica fora do custo.</li><li><b>Troca sem consumo</b>: OM fechada em que o texto diz que trocou a peça, mas não há consumo lançado.</li><li><b>Consumo sem troca no texto</b>: saiu peça para a OM, mas o serviço executado não diz que trocou. O painel aceita outras palavras: substituído, trocado, instalado, colocado, "swap", e apelidos da peça (ex.: anel coletor = slip).</li><li><b>Sem serviço executado</b>: saiu peça, mas o texto está em branco.</li></ul>'], ['O que fazer', 'Toque em "Ver lista", corrija no Manusis e atualize a base.']]],
+    corrigir: ['Corrigir no Manusis', [['O que é', 'Três tipos de lançamento que deixam o custo e o estoque errados.'], ['Os três', '<ul><li><b>Preço fora do padrão</b>: preço unitário muito acima do normal do material (ex.: óleo por litro com preço do tambor). Fica fora do custo.</li><li><b>Troca sem consumo lançado</b>: OM fechada em que o serviço executado cita a troca de uma peça e não há consumo dela.</li><li><b>Texto não cita a peça</b>: saiu peça para a OM e o serviço executado não cita essa peça, nem por apelido (ex.: anel coletor = slip, toroide = transformador).</li><li><b>Serviço executado em branco</b>: saiu peça, mas o texto está em branco.</li></ul>'], ['Conferir no texto', 'Quando o texto cita a peça mas não diz com clareza que trocou, o painel não acusa: marca "Conferir no texto" e mostra o trecho.'], ['Antes de cobrar', 'A leitura é automática. Abra a OM e leia o trecho mostrado em cada linha antes de falar com o técnico.'], ['O que fazer', 'Toque em "Ver lista", corrija no Manusis e atualize a base.']]],
     top: ['Top 10 mais impactadas', [['O que é', 'As 10 turbinas com o maior valor na medida escolhida, com as outras medidas embaixo.'], ['Falhas repetidas', 'Corretivas em que o mesmo código de falha voltou na mesma turbina em até 30 dias. Indica que o conserto não resolveu a causa.'], ['O que fazer', 'Toque numa turbina para ver as OMs dela. Turbinas que aparecem em várias medidas pedem análise de causa raiz.']]],
     tabela: ['Tabelas', [['Como usar', 'Toque no título de uma coluna para ordenar. Toque numa linha para abrir a ficha completa da OM. "Exportar Excel" leva tudo que está filtrado, não só a página.']]]
   };
@@ -1800,9 +1808,9 @@ var DADOS = /*__DADOS__*/null;
     var cx = function (n, tt, txt, acao) { return '<div class="crx"><b>' + fmtN.format(n) + '</b><span class="tt">' + tt + '</span><p>' + txt + '</p><button type="button" class="btn" data-cx="' + acao + '">Ver lista</button></div>'; };
     $('#c-corrigir').innerHTML =
       cx(preco, 'Preço fora do padrão', 'Consumos com preço unitário muito acima do normal do material (' + compacto(pv) + '). Ficam fora do custo total.', 'preco') +
-      cx(semcons, 'Troca sem consumo', 'OMs fechadas em que o serviço executado diz que trocou a peça, mas não há consumo lançado.', 'semcons') +
-      cx(semtexto, 'Consumo sem troca no texto', 'Peças consumidas em OMs cujo serviço executado não diz que a peça foi trocada (nem com outras palavras: instalado, colocado, substituído…).', 'semtexto') +
-      cx(Object.keys(semexec).length, 'Sem serviço executado', 'OMs com peça consumida e o serviço executado em branco: não dá para conferir a troca.', 'semexec');
+      cx(semcons, 'Troca sem consumo lançado', 'OMs fechadas em que o serviço executado cita a troca de uma peça e não há consumo dela lançado.', 'semcons') +
+      cx(semtexto, 'Texto não cita a peça', 'Peças consumidas que o serviço executado não cita (nem por apelido, nem na descrição da OM).', 'semtexto') +
+      cx(Object.keys(semexec).length, 'Serviço executado em branco', 'OMs com peça consumida e o serviço executado em branco: não dá para conferir a troca.', 'semexec');
     $('#c-corrigir').onclick = function (e) {
       var b = e.target.closest('[data-cx]'); if (!b) return;
       var a = b.getAttribute('data-cx');
@@ -2074,7 +2082,7 @@ var DADOS = /*__DADOS__*/null;
       for (var k = consIni[i]; k < consFim[i]; k++) {
         var p = partesMaterial(D.materiais[D.C.m[k]]);
         mats += '<tr><td>' + esc(p.nome) + (p.cod ? ' <span class="mono" style="color:var(--fg-3);font-size:.7rem">' + esc(p.cod) + '</span>' : '') + (D.C.s[k] ? ' <span class="flag">preço fora do padrão · fora do total</span>' : '') + '</td>' +
-          '<td style="white-space:nowrap" data-l="Troca">' + trocaRot(k) + '</td>' +
+          '<td style="white-space:nowrap" data-l="Troca"' + (D.C.tx && D.C.tx[k] ? ' title="' + esc('Texto: “' + D.C.tx[k] + '”') + '"' : '') + '>' + trocaRot(k) + '</td>' +
           '<td class="num" style="text-align:right;white-space:nowrap" data-l="Qtd.">' + fmtQ.format(D.C.q[k]) + ' ' + esc(D.C.u[k]) + '</td><td class="num" style="text-align:right;white-space:nowrap" data-l="Custo">' + fmtR2.format(D.C.v[k]) + '</td><td class="num" data-l="Usado em">' + dataBR(D.C.d[k]) + '</td></tr>';
       }
       mats += '</tbody></table></div><div style="margin-top:6px;font-size:.82rem">Total no custo: <b class="num">' + fmtR2.format(c.v) + '</b></div>';
@@ -2119,47 +2127,28 @@ var DADOS = /*__DADOS__*/null;
   // situação da troca de cada material consumido
   function trocaRot(k) {
     var cf = D.C.cf[k], pc = D.C.pc ? D.C.pc[k] : -1;
-    if (cf === 0) return '<span class="ic ok">✓</span>confirmada' + (pc >= 0 ? '' : pc === -2 ? ' <span class="nada">(texto cita a peça)</span>' : '');
-    if (cf === 1) return '<span class="ic pe">?</span>sem troca no texto';
-    if (cf === 3) return '<span class="ic ch">?</span>conferir';
-    if (cf === 4) return '<span class="ic ch">∅</span>sem serviço executado';
+    if (cf === 0) return '<span class="ic ok">✓</span>confirmada no texto';
+    if (cf === 1) return '<span class="ic pe">?</span>texto não cita';
+    if (cf === 3) return '<span class="ic ch">?</span>conferir no texto';
+    if (cf === 4) return '<span class="ic ch">∅</span>texto em branco';
     return '<span class="nada">material de consumo</span>';
   }
   function fichaConf(i) {
-    var O = D.O, se = SELOS[O.se[i]], itens = O.pi[i], C = D.C;
-    if (!itens.length && !se) return '';
-    var nomeM = function (k) { return esc(partesMaterial(D.materiais[C.m[k]]).nome); };
-    var ks = []; if (consIni[i] >= 0) for (var k = consIni[i]; k < consFim[i]; k++) if (C.cf[k] !== 2) ks.push(k);
-    var usados = {}, linhas = [], ok = 0, nao = 0;
-    var SIT = {
-      ok: '<span class="ic ok">✓</span>Troca confirmada',
-      sem: g1(i) ? '<span class="ic pe">…</span>Sem consumo ainda (OM em aberto)' : '<span class="ic no">✕</span>Trocada sem consumo',
-      conf: '<span class="ic ch">?</span>Conferir: consumo de tipo não reconhecido',
-      semTxt: '<span class="ic pe">?</span>Consumida sem troca no texto',
-      vazio: '<span class="ic ch">∅</span>Sem serviço executado'
-    };
-    // 1) cada peça que o texto diz que trocou, com o material que confirma (ou não)
-    itens.forEach(function (it) {
-      var par = ks.filter(function (k) { return C.cf[k] === 0 && (C.pc[k] === it[0] || C.pc[k] === -3); });
-      par.forEach(function (k) { usados[k] = 1; });
-      var sit = it[2] === 0 ? 'ok' : it[2] === 2 ? 'conf' : 'sem';
-      if (sit === 'ok') ok++; else nao++;
-      linhas.push([esc(D.componentes[it[0]]) + (it[1] && it[1].toLowerCase() !== D.componentes[it[0]].toLowerCase() ? ' <span style="color:var(--fg-2)">(' + esc(it[1]) + ')</span>' : ''),
-        par.length ? par.map(nomeM).join('<br>') : '<span class="nada">—</span>', SIT[sit]]);
-    });
-    // 2) materiais consumidos que não ficaram com nenhuma peça do texto
-    ks.forEach(function (k) {
-      if (usados[k]) return;
-      var cf = C.cf[k], sit = cf === 0 ? 'ok' : cf === 1 ? 'semTxt' : cf === 4 ? 'vazio' : 'conf';
-      if (sit === 'ok') ok++; else nao++;
-      linhas.push([cf === 0 ? '<span class="nada">' + (C.pc[k] === -2 ? 'citada no texto' : 'troca descrita') + '</span>' : '<span class="nada">—</span>', nomeM(k), SIT[sit]]);
-    });
-    var h = '<section><h4>Conferência: troca descrita × consumo</h4>' + (se ? '<span class="selo ' + se.cls + '">' + se.ic + ' ' + se.rot + '</span><div style="font-size:.8rem;color:var(--fg-2);margin:4px 0 8px">' + esc(se.dica) + '</div>' : '');
-    if (!linhas.length) return h + '<div style="font-size:.84rem;color:var(--fg-2)">O serviço executado não descreve troca de peça.</div></section>';
-    h += '<div style="font-size:.84rem;margin-bottom:6px"><b style="color:var(--good)">' + ok + ' confirmada' + (ok === 1 ? '' : 's') + '</b> · <b style="color:' + (nao ? 'var(--bad)' : 'var(--fg-2)') + '">' + nao + ' não confirmada' + (nao === 1 ? '' : 's') + '</b></div>';
-    h += '<table class="mini empilha"><thead><tr><th>Situação</th><th>Peça descrita no serviço executado</th><th>Material consumido</th></tr></thead><tbody>' +
-      linhas.map(function (l) { return '<tr><td style="white-space:nowrap;font-weight:600">' + l[2] + '</td><td data-l="Peça no texto">' + l[0] + '</td><td data-l="Material consumido">' + l[1] + '</td></tr>'; }).join('') + '</tbody></table>';
-    var cons = []; if (consIni[i] >= 0) for (var k2 = consIni[i]; k2 < consFim[i]; k2++) if (C.cf[k2] === 2) cons.push(nomeM(k2));
+    var O = D.O, se = SELOS[O.se[i]], C = D.C, c = conferenciaOM(i);
+    if (!c.linhas.length && !se) return '';
+    var h = '<section><h4>Conferência: serviço executado × consumo</h4>' + (se ? '<span class="selo ' + se.cls + '">' + se.ic + ' ' + se.rot + '</span><div style="font-size:.8rem;color:var(--fg-2);margin:4px 0 8px">' + esc(se.dica) + '</div>' : '');
+    if (!c.linhas.length) return h + '<div style="font-size:.84rem;color:var(--fg-2)">O serviço executado não descreve troca de peça.</div></section>';
+    h += '<div style="font-size:.84rem;margin-bottom:6px"><b style="color:var(--good)">' + c.ok + ' confirmada' + (c.ok === 1 ? '' : 's') + '</b> · <b style="color:' + (c.nao ? 'var(--bad)' : 'var(--fg-2)') + '">' + c.nao + ' não confirmada' + (c.nao === 1 ? '' : 's') + '</b></div>';
+    h += '<div class="nota-leitura">Leitura automática do texto. Antes de cobrar alguém, leia o trecho de cada linha.</div>';
+    h += '<table class="mini empilha"><thead><tr><th>Situação</th><th>Peça citada no texto</th><th>Material consumido</th><th>Trecho do serviço executado</th></tr></thead><tbody>' +
+      c.linhas.map(function (l) {
+        var r = SIT_ROT[l.sit];
+        return '<tr><td style="font-weight:600;min-width:150px"><span class="ic ' + r[0] + '">' + r[1] + '</span>' + esc(r[2]) + '</td>' +
+          '<td data-l="Peça no texto">' + (l.peca ? esc(l.peca) : '<span class="nada">—</span>') + '</td>' +
+          '<td data-l="Material consumido">' + (l.mat.length ? l.mat.map(esc).join('<br>') : '<span class="nada">—</span>') + '</td>' +
+          '<td data-l="Trecho"><span class="trecho">' + (l.tx ? '“' + esc(l.tx) + '”' : l.sit === 'semTxt' ? 'O texto não cita esta peça.' : l.sit === 'vazio' ? 'Serviço executado em branco.' : '—') + '</span></td></tr>';
+      }).join('') + '</tbody></table>';
+    var cons = []; if (consIni[i] >= 0) for (var k2 = consIni[i]; k2 < consFim[i]; k2++) if (C.cf[k2] === 2) cons.push(esc(partesMaterial(D.materiais[C.m[k2]]).nome));
     if (cons.length) h += '<div style="font-size:.78rem;color:var(--fg-3);margin-top:6px">Material de consumo (não entra na conferência): ' + cons.join(' · ') + '</div>';
     return h + '</section>';
   }
@@ -2400,10 +2389,27 @@ var DADOS = /*__DADOS__*/null;
     iniciar(nd);
   }
 
+  function relerBase(g) {
+    progresso('Atualizando a conferência das trocas…');
+    var falhou = function () { progresso(null); BASE = g; iniciar(g.D); };
+    return depois(function () {
+      try {
+        var livros = g.arquivos.map(function (a) { return XLSX.read(new Uint8Array(a.buf), { type: 'array', cellDates: false }); });
+        var r = ConsultaDados.montar(livros, XLSX, ModeloTurbinas);
+      } catch (e) { falhou(); return; }
+      r.D.gerado = g.D.gerado || r.D.gerado;
+      BASE = { D: r.D, arquivos: g.arquivos };
+      return guardar(BASE).then(function () { progresso(null); iniciar(r.D); });
+    }).catch(falhou);
+  }
   function comecar() {
     var usarGuardado = function (alt) {
       return lerGuardado().then(function (g) {
-        if (g && g.D && maisNovo(g.D, alt)) { BASE = g; iniciar(g.D); }
+        if (g && g.D && maisNovo(g.D, alt)) {
+          // base guardada com regras antigas de conferência: relê as planilhas guardadas com as regras novas
+          if (window.ConsultaDados && window.XLSX && window.ModeloTurbinas && g.D.regras !== ConsultaDados.REGRAS && g.arquivos && g.arquivos.length) return relerBase(g);
+          BASE = g; iniciar(g.D);
+        }
         else if (alt) iniciar(alt);
         else telaInicial();
       });

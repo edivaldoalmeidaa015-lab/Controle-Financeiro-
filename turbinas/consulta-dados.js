@@ -21,20 +21,20 @@
     [/ANEL COLETOR|SLIP/, ['slip', 'anel coletor', 'coletor']],
     [/ESCOVA/, ['escova']],
     [/BATERIA/, ['bateria', 'banco de bateria', 'baterias']],
-    [/ENCODER|CODIFICADOR/, ['encoder', 'enconder', 'encorder', 'encode', 'codificador']],
-    [/MANG/, ['mangueira', 'mangote']],
+    [/ENCODER|CODIFICADOR/, ['encoder', 'enconder', 'encorder', 'encolder', 'encode', 'codificador']],
+    [/MANG|HOSE/, ['mangueira', 'mangote', 'hose']],
     [/ACELEROMETRO|ACCLRM/, ['acelerometro', 'sensor de vibracao']],
-    [/BOTOEIRA/, ['botoeira', 'botoeiras', 'controle da talha']],
-    [/FUSIVEL/, ['fusivel', 'fusiveis']],
+    [/BOTOEIRA/, ['botoeira', 'botoeiras', 'controle da talha']], [/GUINCHO|TALHA/, ['talha', 'guincho']],
+    [/FUSIVEL/, ['fusivel', 'fusiveis']], [/PORTA[- ]?FUSIVE/, ['porta fusivel', 'porta-fusivel', 'porta fusiveis', 'porta-fusiveis', 'portas fusiveis', 'portas-fusiveis', 'portas fusivel', 'porta fusives']],
     [/DISJUNTOR/, ['disjuntor']],
-    [/CONTATOR/, ['contator', 'contatora']],
+    [/CONTATOR|CONTACTOR/, ['contator', 'contatora', 'contactor', 'contactora']], [/CHAVE AUXILIAR|CONTATO AUXILIAR/, ['contato auxiliar', 'chave auxiliar']], [/CABO BAT|JUMPER/, ['jump', 'jumper']],
     [/RELE\b/, ['rele']],
-    [/FILTRO|ELEMENTO FILTRANTE/, ['filtro', 'elemento filtrante']],
-    [/ROLAMENTO/, ['rolamento']],
+    [/FILTRO|FILTER|ELEMENTO FILTRANTE/, ['filtro', 'filter', 'elemento filtrante']],
+    [/ROLAMENTO|BEARING/, ['rolamento', 'bearing']],
     [/MOTOR/, ['motor']],
     [/PASTILHA|PUCK|LONA/, ['pastilha', 'pucks', 'puck', 'lona']],
-    [/FREIO/, ['freio']],
-    [/RESPIRADOR|DESSECANTE/, ['respirador', 'dessecante', 'silica']],
+    [/FREIO|BRAKE/, ['freio', 'brake']],
+    [/RESPIRADOR|RESPIRO|DESSECANTE/, ['respirador', 'respiro', 'dessecante', 'silica']],
     [/CARREGADOR/, ['carregador']],
     [/FONTE/, ['fonte']],
     [/ANEMOMETRO|ULTRASS/, ['anemometro', 'sensor de vento', 'ultrassonico']],
@@ -50,11 +50,11 @@
     [/ACUMULADOR/, ['acumulador']], [/HIDRAUL|UNIDADE POTENCIA HID|HPU/, ['hpu', 'unidade hidraulica']],
     [/TRAVA/, ['trava']], [/PARAFUSO/, ['parafuso']], [/VEDA|O RING|ORING|RETENTOR|GAXETA/, ['vedacao', 'o-ring', 'oring', 'retentor', 'gaxeta', 'anel de vedacao']],
     [/SENSOR/, ['sensor']], [/CHAVE FIM|FIM DE CURSO|LIMIT SWITCH/, ['fim de curso', 'limit switch', 'chave fim']],
-    [/TRANSFORMADOR/, ['transformador', 'trafo']], [/ESCOTILHA/, ['escotilha']], [/TRAVA DISCO|ROTOR LOCK/, ['rotor lock', 'trava do rotor']]
+    [/TRANSFORMADOR|TOROID/, ['transformador', 'trafo', 'toroide', 'toroidal']], [/FIM CURSO.*DESG|INDICADOR (DE )?DESGASTE|SENSOR.*(PASTILHA|DESGASTE)/, ['sensor de pastilha', 'sensor da pastilha', 'sensor das pastilhas', 'sensor de desgaste', 'sensor da brake pad', 'sensor de brake pad', 'sensor brake pad']], [/ESCOTILHA/, ['escotilha', 'tampa de acesso', 'tampa do hub', 'tampa de acesso ao hub']], [/TRAVA DISCO|ROTOR LOCK/, ['rotor lock', 'trava do rotor']]
   ];
-  var GENERICAS = /^(motor|sensor|placa|cabos|rotor|disco|eixo|axis|blade|flange|gearbox|multiplicadora|conversor|motores|eletrico|eletrica|conjunto|conj|kit|para|com|sem|unidade|peca|pecas|material|modulo|tipo|modelo|ref|cod|novo|nova|preto|branco|vermelho|azul|base|alta|baixa|media|pol|mm|metro|metros|gerador|pitch|sistema)$/;
+  var GENERICAS = /^(motor|sensor|placa|cabos|rotor|disco|eixo|axis|blade|flange|gearbox|multiplicadora|conversor|motores|eletrico|eletrica|conjunto|conj|kit|para|com|sem|unidade|peca|pecas|material|modulo|tipo|modelo|ref|cod|novo|nova|preto|branco|vermelho|azul|base|alta|baixa|media|pol|mm|metro|metros|gerador|pitch|sistema|drive|tamanho|temperatura|topbox|classe|protecao|elemento|eletrico|reparo|vermelho|preto|import|controle|control|comunic|tensao|kcmil|montagem|direcao|linha|energia|plana|inferior|superior|lenta|sintetica|sintetico|microns|pressao|corrente|nominal|longo|auxiliar|refrig|polos|assem|universal|potencia|externo|interno|graus|metal|power|fluido|painel|montado|montada|angular|angulo|alimen|instalacao|barra|fixacao|cobertura|curso|central|progresivo|alivio|programavel|bypass|porta|portas|plugue|eletr|cable|abertura|guinada|ferro|folha|curto|haste|branca|ceramico|atraso|diametro|quatro|alcas|fileiras|chave|chaves|queda|falha|pontos|direito|esquerdo|traseiro|dianteiro|tempo|formato|multipla|aplic|completo|mudanca|contra|plastico|borracha|espuma|nylon|water|suporte|caixa|torre|reposicao|galvanizado|aplicacao)$/;
   // verbos e marcas de troca/instalação (com erros comuns de digitação)
-  var VERBO = /substitu|subistitu|sustitu|troc|instal|(?<!re)colocad|coloquei|colocamos|(?<!re)colocac|aplicad|aplicamos|repost|reposic|inserid|swap|efetuad[oa] a troca|feit[oa] a troca|realizad[oa] a troca/;
+  var VERBO = /substitu|subistitu|sustitu|troc(?!ador)|instal|(?<!re)colocad|coloquei|colocamos|(?<!re)colocac|aplicad|aplicamos|repost|reposic|inserid|swap|efetuad[oa] a troca|feit[oa] a troca|realizad[oa] a troca/;
   // apelidos genéricos só valem quando são o nome principal da peça (as 2 primeiras palavras):
   // "ENCODER CODIFICADOR MOTOR PITCH" não é motor
   var CABECA = /^(MOTOR|SENSOR|CABO|CONECTOR|FREIO|VALVULA|BOMBA|FONTE|FILTRO|FUSIVEL|PARAFUSO|TRAVA|RELE)/;
@@ -71,9 +71,29 @@
       if (CABECA.test(src) && !a[0].test(cab)) return;
       a[1].forEach(add);
     });
-    semAc(desc).split(/[^a-z]+/).forEach(function (w) { if (w.length >= 5 && !GENERICAS.test(w)) add(w); });
+    // palavras do nome, no singular também ("FUSIVEIS" acha "fusível", "ROLAMENTOS" acha "rolamento")
+    semAc(desc).split(/[^a-z]+/).forEach(function (w) {
+      if (w.length < 5 || GENERICAS.test(w)) return;
+      if (PECAS_TODAS.indexOf(w) >= 0 && out.indexOf(w) < 0 && semAc(cab).split(/[^a-z]+/).indexOf(w) < 0) return; // "CONJ MANG … FILTRO": filtro não é esta peça
+      add(w);
+      var sg = w.replace(/eis$/, 'el').replace(/ais$/, 'al').replace(/oes$/, 'ao').replace(/([^s])s$/, '$1');
+      if (sg !== w && sg.length >= 5 && !GENERICAS.test(sg)) add(sg);
+    });
+    // código do modelo: "MONITOR VIBRACAO PCH1026" — o técnico escreve "a PCH"
+    (desc.match(/\b[A-Z]{3,}(?=\d)/g) || []).forEach(function (c) { if (!/^(DIN|ISO|NBR|AWG|MOM|MRE|MCO|BAT)$/.test(c)) add(c.toLowerCase() + '#'); });
+    // disjuntor principal (690 V, milhares de ampères) é o Q1
+    if (/DISJUNTOR/.test(desc) && /\b\d{4}\s?A\b/.test(desc)) add('q1');
     return out;
   }
+  // nomes que só indicam que a peça pode ter sido citada (não confirmam troca): "módulo do guincho" × botoeira
+  var APELIDOS_CITA = [[/BOTOEIRA/, ['guincho', 'talha']], [/\bRET\b/, ['retentor', 'retencao']], [/ESCOVA/, ['slip', 'anel coletor']], [/ANEL COLETOR|SLIP/, ['escova']]];
+  function apelidosCita(nome) {
+    var N = String(nome || '').toUpperCase(), out = apelidosDe(nome).slice();
+    APELIDOS_CITA.forEach(function (a) { if (a[0].test(N)) a[1].forEach(function (w) { if (out.indexOf(w) < 0) out.push(w); }); });
+    return out;
+  }
+  // grande corretiva (troca de HSS, gearbox, gerador, pós-work): as peças vão no pacote, sem nome no texto
+  var GRANDE = /substitui\w*\s+(d[oa]s?\s+)?(eixo\s+(d[oa]\s+)?)?(hss|gearbox|gbx|gerador|main\s?shaft|main\s?bearing|pitch\s?bearing|multiplicadora|rolamento principal|eixo principal|blade|pa)\b|troca\s+d[eo]\s+(hss|gearbox|gbx|gerador)|grande corretiva|p[oó]s[- ]?work|pr[eé][- ]?work|\bhtn\b/i;
   // o texto cita a peça (apelido) num trecho que também tem verbo de troca/instalação?
   var PECAS_TODAS = [];
   APELIDOS.forEach(function (a) { a[1].forEach(function (w) { if (PECAS_TODAS.indexOf(w) < 0) PECAS_TODAS.push(w); }); });
@@ -82,52 +102,155 @@
   // coisas que não são peça mas podem ser "o mesmo / a mesma" (máquina, turbina, sistema…)
   var BLOQ = /^(maquina|turbina|wtg|sistema|axis|axi|falha|atividade|equipe|tecnico|hub|nacele|torre|area|plataforma)s?$/;
   var PECA_RE = new RegExp('\\b(?:maquina|turbina|wtg|sistema|axis|axi|falha|atividade|equipe|tecnico|hub|nacele|torre|area|plataforma|w[a-z]{3}|ae[a-z]{2}|' + PECAS_TODAS.map(function (w) { return w.replace(/[-]/g, '\\$&'); }).join('|') + ')s?\\b', 'g');
-  function trocaNoTexto(exec, nome, desc) {
-    var t = semAc(exec);
-    if (!t.trim()) return null;
-    // frases de rotina que citam a peça sem trocar: "teste de baterias", "sem necessidade de troca"
-    t = t.replace(/(realizad[oa]s? )?(o |os )?testes? (de|das|nas|com as) bateria\w*/g, ' ').replace(/(sem|nao|n[aã]o houve|nao foi) (necessidade de )?(substitu|troc)\w*/g, ' ');
-    var ap = apelidosDe(nome); if (!ap.length) return false;
-    // palavras genéricas (placa, cabo, sensor…) pedem o verbo bem colado; negações anulam o trecho
-    var GENERICO = /^(placa|cartao|cabo|sensor|motor|fusivel|fusiveis|conector|parafuso|freio|valvula|bomba|fonte|filtro)$/;
-    var NEGA = /nao (foi|temos|tem|ha|havia|houve|possui)|sem (estoque|disponibilidade|peca)|aguardando|falta de|faltando|nao disponivel/;
-    // o verbo precisa estar na mesma frase e a até 70 letras da peça
-    var frases = t.split(/[.;!?\n|]|(?=usuario:)/);
-    for (var f = 0; f < frases.length; f++) {
-      var fr = frases[f];
-      for (var j = 0; j < ap.length; j++) {
-        var p = -1;
-        var r = GENERICO.test(ap[j]) ? 35 : 70;
-        while ((p = fr.indexOf(ap[j], p + 1)) >= 0) {
-          var jan = fr.slice(Math.max(0, p - r), p + ap[j].length + r);
-          if (VERBO.test(jan) && !NEGA.test(jan)) return true;
-        }
-      }
+  // posição da palavra no texto só no começo de palavra ("cabo" não acha "acabou")
+  function achar(t, w, de) {
+    var p = de == null ? -1 : de - 1, exato = w.charAt(w.length - 1) === '#';
+    if (exato) w = w.slice(0, -1); // código de modelo ("pch#"): palavra inteira
+    while ((p = t.indexOf(w, p + 1)) >= 0) if ((!p || !/[a-z]/.test(t.charAt(p - 1))) && (!exato || !/[a-z]/.test(t.charAt(p + w.length)))) return p;
+    return -1;
+  }
+  // frases do texto com a posição de cada uma (para mostrar o trecho original)
+  function frasesDe(t) {
+    var out = [], re = /[.;!?\n|]+|(?=usuario:)|(?=utilizador:)|(?=user:)/g, a = 0, m;
+    while ((m = re.exec(t))) { if (m.index > a) out.push([a, m.index]); a = m.index + m[0].length; if (!m[0].length) re.lastIndex++; }
+    if (a < t.length) out.push([a, t.length]);
+    return out;
+  }
+  // trecho do texto original em volta da posição p (no máximo ~220 letras), sem o cabeçalho "Usuário… Data…"
+  function trechoDe(orig, a, b, p) {
+    var ini = a, fim = b;
+    if (fim - ini > 220) {
+      ini = Math.max(a, p - 100); fim = Math.min(b, ini + 220);
+      // corta em espaço, sem partir palavra
+      if (ini > a) { var e1 = orig.indexOf(' ', ini); if (e1 > 0 && e1 < p) ini = e1 + 1; }
+      if (fim < b) { var e2 = orig.lastIndexOf(' ', fim); if (e2 > p) fim = e2; }
     }
-    // "foi realizada a substituição da mesma": vale se a última peça citada antes de "mesma" (na frase ou na anterior) é esta
-    var MESMO = /\b(d?[oa]s? mesm[oa]s?)\b/;
-    for (var f2 = 0; f2 < frases.length; f2++) {
-      var fr2 = frases[f2], mm = MESMO.exec(fr2);
-      if (!mm || NEGA.test(fr2)) continue;
-      // o verbo de troca colado no "mesmo": "substituição do mesmo", "o mesmo foi substituído"
-      if (!VERBO.test(fr2.slice(Math.max(0, mm.index - 35), mm.index + mm[0].length + 35))) continue;
-      var antes = (f2 ? frases[f2 - 1] + ' ' : '') + fr2.slice(0, mm.index), ultima = null, um;
-      PECA_RE.lastIndex = 0;
-      while ((um = PECA_RE.exec(antes))) ultima = um[0];
-      if (ultima && !BLOQ.test(ultima) && ap.some(function (w) { return w === ultima || ultima.indexOf(w) === 0 || w.indexOf(ultima) === 0; })) return true;
-    }
-    // a descrição da OM pede a troca da peça ("Trocar a bomba de lubrificação") e o serviço executado diz que substituiu
-    var d = semAc(desc), citaEsta = ap.some(function (w) { return t.indexOf(w) >= 0; });
-    PECA_RE.lastIndex = 0;
-    var citaOutra = (t.match(PECA_RE) || []).some(function (w) { return !ap.some(function (a) { return a === w || w.indexOf(a) === 0 || a.indexOf(w) === 0; }); });
-    if (d && VERBO.test(t) && !NEGA.test(t) && (citaEsta || !citaOutra)) {
-      for (var j2 = 0; j2 < ap.length; j2++) {
-        var q = d.indexOf(ap[j2]);
-        if (q >= 0 && VERBO.test(d.slice(Math.max(0, q - 40), q + ap[j2].length + 40))) return true;
+    var s = orig.slice(ini, fim).replace(/^\s*(usu[aá]rio|utilizador|user)\s*:.*?data\s*:\s*\d{2}\/\d{2}\/\d{4}\s*\d{2}:\d{2}/i, '').replace(/\s+/g, ' ').trim();
+    return (ini > a ? '…' : '') + s + (fim < b ? '…' : '');
+  }
+  /**
+   * Lê o serviço executado para uma peça consumida. Devolve { s, tx }:
+   *  s = 'troca'  o texto cita a peça com verbo de troca/instalação (tx: o trecho)
+   *      'citada' o texto cita a peça, mas sem dizer claramente que trocou (tx: o trecho) — conferir
+   *      'nao'    o texto não cita a peça
+   *      'vazio'  serviço executado em branco
+   *      'semNome' o nome do material não permite procurar no texto — conferir
+   */
+  // O verbo de troca perto da peça é mesmo dela? Não vale quando:
+  //  - o verbo vem antes e tem outro objeto: "substituição do graxeiro do pitch bearing", "instalado meia lua no rolamento"
+  //  - o verbo vem depois e tem objeto próprio: "vazamento pela base do manômetro e substituição do porta fusível"
+  var VERBO_G = new RegExp('(?:' + VERBO.source + ')[a-z]*', 'g');
+  var ARTIGOS = /^(d?[oa]s?|de|que|um|uma|uns|umas|\d+|\d+[a-z]?|todos|todas|todo|toda|novo|nova|novos|novas|seu|sua|seus|suas|ambos|ambas|01|02|03|04|05|06)$/;
+  var QUALIF_OBJ = /^(pitch|yaw|main|hss|axis|axi|gbx|gearbox|gerador|hub|nacele|top|box|topbox|power|potencia|comunicacao|fase|terra|linha|ups)$/;
+  var NAO_OBJ = /^(e|ou|na|no|nas|nos|em|com|sem|pois|que|foi|foram|apos|mas|porem|porque|devido|para|pela|pelo|ja|onde|quando|novamente|tambem|realizad\w*|feit[oa]s?|sanad\w*|ok|normal\w*|corretamente|com|sendo|ficou|ficando|a|o|as|os|no|na)$/;
+  var CONTEM = /^(banco|bancos|conjunto|conjuntos|kit|kits|jogo|jogos|par|pares|set|unidade|unidades)$/;
+  // há outra ação no trecho? ("fitado", "encontrado", "inspecionar"…) — então não é uma lista de peças do mesmo verbo
+  var SUBST_CAO = /^(alimentacao|comunicacao|protecao|refrigeracao|ventilacao|lubrificacao|vedacao|fixacao|posicao|iluminacao|rotacao|isolacao|tensao|conexao|direcao|instalacao|substituicao)$/;
+  function temAcao(seg) {
+    return seg.split(/[^a-z]+/).some(function (x) { return x.length > 5 && (/(ado|ada|ados|adas|ido|ida|idos|idas|ando|endo|indo)$/.test(x) || (/(cao|coes)$/.test(x) && !SUBST_CAO.test(x)) || /^(inspecion|verific|encontr|identific|constat)/.test(x)); });
+  }
+  function verboDaPeca(fr, p, w, r, ap) {
+    var ini = Math.max(0, p - r), fim = Math.min(fr.length, p + w.length + r), m;
+    VERBO_G.lastIndex = ini;
+    while ((m = VERBO_G.exec(fr)) && m.index < fim) {
+      var v = m.index, ve = v + m[0].length;
+      var ehDela = function (x) { return ap.some(function (a) { var a1 = a.split(' ')[0]; return x === a1 || x.indexOf(a1) === 0 || a1.indexOf(x) === 0; }); };
+      if (ve <= p) {
+        var seg = fr.slice(ve, p);
+        if (/\b(no|na|nos|nas|em|ao|aos|pelo|pela|sobre|entre|para|com)\s*$/.test(seg)) continue; // a peça é o lugar
+        if (/,|\be\b/.test(seg) && !temAcao(seg)) return true; // lista: "substituição do motor e do encoder"
+        var ws = seg.split(/[^a-z0-9-]+/).filter(Boolean), obj = null;
+        for (var x = 0; x < ws.length; x++) if (!ARTIGOS.test(ws[x]) && !QUALIF_OBJ.test(ws[x])) { obj = ws[x]; break; }
+        if (!obj || CONTEM.test(obj) || ehDela(obj)) return true;
+      } else {
+        // a peça vem antes: o verbo não pode ter outro objeto logo depois ("substituição do porta fusível")
+        var dep = fr.slice(ve, ve + 40).split(/[^a-z0-9-]+/).filter(Boolean), o2 = null;
+        if (dep.length && !NAO_OBJ.test(dep[0])) for (var y = 0; y < dep.length; y++) if (!ARTIGOS.test(dep[y])) { o2 = dep[y]; break; }
+        // entre a peça e o verbo, outra peça e outra ação ("IGBTs, … placa AEPS … FU10 aberto, substituído o mesmo"): o verbo é da outra
+        var entre = fr.slice(p + w.length, v), outra = false, mo;
+        PECA_RE.lastIndex = 0;
+        while ((mo = PECA_RE.exec(entre))) if (!ehDela(mo[0].replace(/s$/, ''))) outra = true;
+        if (outra && temAcao(entre)) continue;
+        if (!o2 || /^mesm[oa]s?$/.test(o2) || ehDela(o2) || CONTEM.test(o2)) return true;
       }
     }
     return false;
   }
+  function trocaNoTexto(exec, nome, desc) {
+    var orig = String(exec || '').normalize('NFC'), t0 = semAc(orig);
+    if (!t0.trim()) return { s: 'vazio', tx: '' };
+    if (t0.length !== orig.length) orig = t0;
+    var branco = function (m) { return new Array(m.length + 1).join(' '); };
+    // frases de rotina que citam a peça sem trocar: "teste de baterias", "sem necessidade de troca"
+    var t = t0.replace(/(realizad[oa]s? )?(o |os )?testes? (de|das|nas|com as) bateria\w*/g, branco).replace(/(sem|nao|n[aã]o houve|nao foi) (necessidade de )?(substitu|troc)\w*/g, branco);
+    var ap = apelidosDe(nome);
+    if (!ap.length) return { s: 'semNome', tx: '' };
+    // palavras genéricas (placa, cabo, sensor…) pedem o verbo bem colado; negações anulam o trecho
+    var GENERICO = /^(placa|cartao|cabo|sensor|motor|fusivel|fusiveis|conector|parafuso|freio|valvula|bomba|fonte|filtro)$/;
+    var NEGA = /nao (foi|temos|tem|ha|havia|houve|possui)|sem (estoque|disponibilidade|peca)|aguardando|falta de|faltando|nao disponivel|pendente (substitu|troc)|necessario (substitu|troc)|necessidade de (substitu|troc)|programar|solicitad|ja (havia|haviam|tinha|tinham) (sido )?(substitu|troc|instal)/;
+    var frases = frasesDe(t), achou = null;
+    for (var f = 0; f < frases.length && !achou; f++) {
+      var A = frases[f][0], fr = t.slice(A, frases[f][1]);
+      // lista depois de "Instalado:" / "Substituído:" — vale para todas as peças até o fim da frase
+      var lst = /(substitu|subistitu|troc|instal|repost)\w*\s*:/.exec(fr);
+      for (var j = 0; j < ap.length && !achou; j++) {
+        var p = -1, r = GENERICO.test(ap[j]) ? 35 : 70;
+        while ((p = achar(fr, ap[j], p + 1)) >= 0) {
+          var jan = fr.slice(Math.max(0, p - r), p + ap[j].length + r);
+          if ((verboDaPeca(fr, p, ap[j], r, ap) && !NEGA.test(jan)) || (lst && p > lst.index && !NEGA.test(fr))) { achou = [f, A + p]; break; }
+        }
+      }
+    }
+    // "foi realizada a substituição da mesma": vale se a última peça citada antes de "mesma" (na frase ou na anterior) é esta
+    var MESMO = /\b(d?[oa]s? mesm[oa]s?|est[ea]s?|dest[ea]s?)\b/;
+    for (var f2 = 0; f2 < frases.length && !achou; f2++) {
+      var fr2 = t.slice(frases[f2][0], frases[f2][1]), mm = MESMO.exec(fr2);
+      if (!mm || NEGA.test(fr2)) continue;
+      // o verbo de troca colado no "mesmo": "substituição do mesmo", "o mesmo foi substituído"
+      if (!VERBO.test(fr2.slice(Math.max(0, mm.index - 35), mm.index + mm[0].length + 35))) continue;
+      var antes = (f2 ? t.slice(frases[f2 - 1][0], frases[f2 - 1][1]) + ' ' : '') + fr2.slice(0, mm.index), ultima = null, um;
+      PECA_RE.lastIndex = 0;
+      while ((um = PECA_RE.exec(antes))) ultima = um[0];
+      if (ultima && !BLOQ.test(ultima) && ap.some(function (w) { return w === ultima || ultima === w + 's' || w === ultima + 's' || (w.length >= 5 && ultima.indexOf(w) === 0); })) achou = [f2, frases[f2][0] + mm.index];
+    }
+    // a descrição da OM pede a troca da peça ("Trocar a bomba de lubrificação") e o serviço executado diz que substituiu
+    if (!achou) {
+      var d = semAc(desc), citaEsta = ap.some(function (w) { return achar(t, w) >= 0; });
+      PECA_RE.lastIndex = 0;
+      var citaOutra = (t.match(PECA_RE) || []).some(function (w) { return !ap.some(function (a) { return a === w || w.indexOf(a) === 0 || a.indexOf(w) === 0; }); });
+      if (d && VERBO.test(t) && !NEGA.test(t) && (citaEsta || !citaOutra)) {
+        for (var j2 = 0; j2 < ap.length && !achou; j2++) {
+          var q = achar(d, ap[j2]);
+          if (q >= 0 && VERBO.test(d.slice(Math.max(0, q - 40), q + ap[j2].length + 40))) {
+            var mv = VERBO.exec(t);
+            for (var f3 = 0; f3 < frases.length; f3++) if (mv.index >= frases[f3][0] && mv.index < frases[f3][1]) { achou = [f3, mv.index]; break; }
+          }
+        }
+      }
+    }
+    if (achou) return { s: 'troca', tx: trechoDe(orig, frases[achou[0]][0], frases[achou[0]][1], achou[1]) };
+    // o texto cita a peça (mesmo sem verbo de troca): não dá para dizer que não trocou
+    var apc = apelidosCita(nome);
+    for (var j3 = 0; j3 < apc.length; j3++) {
+      var p3 = achar(t0, apc[j3]);
+      if (p3 < 0) continue;
+      var fz = frasesDe(t0);
+      for (var f4 = 0; f4 < fz.length; f4++) if (p3 >= fz[f4][0] && p3 < fz[f4][1]) return { s: 'citada', tx: trechoDe(orig, fz[f4][0], fz[f4][1], p3) };
+    }
+    // a descrição da OM cita a peça: também não se afirma que o texto não cita
+    var dd = String(desc || '').normalize('NFC'), d0 = semAc(dd);
+    if (d0.length !== dd.length) dd = d0;
+    for (var j4 = 0; j4 < apc.length; j4++) {
+      var p4 = achar(d0, apc[j4]);
+      if (p4 >= 0) return { s: 'citada', tx: 'Descrição da OM: ' + trechoDe(dd, 0, d0.length, p4) };
+    }
+    var g = GRANDE.exec(d0) ? ['Descrição da OM: ', dd, d0, GRANDE.exec(d0).index] : GRANDE.exec(t0) ? ['', orig, t0, GRANDE.exec(t0).index] : null;
+    if (g) return { s: 'citada', tx: g[0] + trechoDe(g[1], 0, g[2].length, g[3]) };
+    return { s: 'nao', tx: '' };
+  }
+
+  // versão das regras de leitura: quando muda, o aplicativo relê a base guardada no aparelho
+  var REGRAS = 2;
 
   /** livros: planilhas já abertas com XLSX.read. Devolve { D, resumo }. */
   function montar(livros, XLSX, Modelo) {
@@ -289,35 +412,105 @@
     O.pi.push(itens.map(function (it, j) { return [it[0], it[1], cod[j]]; }));
     O.se.push(SELOS.indexOf(selo));
   });
-  // segunda leitura: peça consumida "sem troca no texto" que o texto cita com verbo de troca vira confirmada;
-  // OM sem serviço executado ganha aviso próprio (4) — não dá para conferir
-  SELOS.push('semExec');
-  var mudou = {};
+  // segunda leitura do serviço executado, peça por peça consumida (ver trocaNoTexto).
+  // Só se afirma "o texto não cita a peça" quando o nome dela (ou apelido) não aparece no texto;
+  // se aparece sem verbo de troca claro, fica "conferir" com o trecho, para a pessoa ler.
+  // C.cf: 0 troca confirmada · 1 texto não cita a peça · 2 material de consumo · 3 conferir · 4 sem serviço executado
+  // C.tx: trecho do serviço executado que justifica (ou que precisa ser conferido)
+  C.tx = C.o.map(function () { return ''; });
+  // o nome da peça escrita no texto parece o do material? ("Cabo do encoder" × "CONDUITE CODIFICADOR")
+  function nomeParece(itNome, matNome) {
+    var txt = semAc(itNome);
+    return apelidosDe(matNome).some(function (w) { return achar(txt, w) >= 0; }) ||
+      txt.split(/[^a-z]+/).some(function (w) { return w.length >= 5 && !GENERICAS.test(w) && achar(semAc(matNome), w.replace(/s$/, '')) >= 0; });
+  }
+  var trechosPorOM = {};
+  M.ordens.om.forEach(function (n, j) { trechosPorOM[n] = M.ordens.pecasTrecho[j] || []; });
+  O.pi.forEach(function (itens, i) { var tr = trechosPorOM[O.om[i]] || []; itens.forEach(function (it, j) { it[3] = tr[j] || ''; it[4] = []; }); });
   C.cf.forEach(function (v, k) {
-    if (v !== 1) return;
-    var i = C.o[k], r = trocaNoTexto(O.exec[i], dMat.lista[C.m[k]], O.desc[i]);
-    if (r === null) { C.cf[k] = 4; mudou[i] = 1; } else if (r) { C.cf[k] = 0; C.pc[k] = -2; mudou[i] = 1; }
+    var i = C.o[k];
+    if (v === 0 && C.pc[k] >= 0) {
+      // confirmada pela primeira leitura: o trecho é o da peça do texto que bateu
+      // prefere a peça do texto do mesmo tipo exato (bateria com bateria), depois a do mesmo grupo (bateria com carregador)
+      var cb = catsBaixa(k), nm = dMat.lista[C.m[k]], it = null, melhor = -9;
+      O.pi[i].forEach(function (x) {
+        if (x[0] !== C.pc[k] && !cb.some(function (c) { return c >= 0 && junto(x[0], c); })) return;
+        var pts = (nomeParece(x[1], nm) ? 4 : 0) + (cb[0] === x[0] ? 2 : cb.indexOf(x[0]) >= 0 ? 1 : 0) - (x[4].length ? 1 : 0);
+        if (pts > melhor) { melhor = pts; it = x; }
+      });
+      if (it) { C.tx[k] = it[3]; it[4].push(k); C.pc[k] = it[0]; }
+      // bateu por um tipo secundário do nome ("FUSIVEL FU6 WEMA" × placa WEPA) e o texto não cita a troca dele: conferir
+      if (!it || (cb[0] >= 0 && !junto(it[0], cb[0]) && !nomeParece(it[1], nm) && trocaNoTexto(O.exec[i], nm, O.desc[i]).s !== 'troca')) {
+        C.cf[k] = 3; C.pc[k] = -1; if (it) it[4].splice(it[4].indexOf(k), 1);
+        if (typeof DEBUG_REBAIXA !== 'undefined') DEBUG_REBAIXA.push(k);
+      }
+      return;
+    }
+    if (v !== 1 && v !== 3 && !(v === 0 && C.pc[k] === -3)) return;
+    var r = trocaNoTexto(O.exec[i], dMat.lista[C.m[k]], O.desc[i]);
+    if (r.s === 'vazio') { C.cf[k] = 4; return; }
+    if (r.s === 'troca') { C.cf[k] = 0; C.tx[k] = r.tx; if (C.pc[k] !== -3) C.pc[k] = -2; return; }
+    // "troca geral" (o texto diz que trocou, sem nomear a peça) sem a peça no texto: conferir
+    C.cf[k] = r.s === 'nao' && v !== 0 ? 1 : 3; C.tx[k] = r.tx;
+    if (v === 0 && !r.tx) { var mt = VERBO.exec(semAc(O.exec[i])); if (mt) C.tx[k] = trechoDe(semAc(O.exec[i]), Math.max(0, mt.index - 80), Math.min(O.exec[i].length, mt.index + 140), mt.index); }
+    if (C.pc[k] === -3) C.pc[k] = -1;
   });
-  Object.keys(mudou).forEach(function (i) {
-    i = +i;
-    (porOMc[i] || []).forEach(function (k) {
-      if (C.cf[k] !== 0 || C.pc[k] !== -2) return;
-      var ap = apelidosDe(dMat.lista[C.m[k]]);
-      O.pi[i].forEach(function (it) {
-        if (it[2] !== 1) return;
-        var txt = semAc(it[1]);
-        if (ap.some(function (w) { return txt.indexOf(w) >= 0; })) { it[2] = 0; C.pc[k] = it[0]; }
+  // peça do texto × consumo: liga cada consumo confirmado na 2ª leitura à peça do texto com o mesmo nome
+  O.pi.forEach(function (itens, i) {
+    var ks = porOMc[i] || [];
+    itens.forEach(function (it) {
+      if (it[2] === 0 && it[4].length) return;
+      ks.forEach(function (k) {
+        if (it[4].indexOf(k) >= 0) return;
+        var nm = dMat.lista[C.m[k]], cat = catsBaixa(k).some(function (c) { return c >= 0 && it[0] !== OUTRAS && junto(it[0], c); });
+        if (!cat && !nomeParece(it[1], nm)) return;
+        if (C.cf[k] === 0 && C.pc[k] < 0) { it[2] = 0; it[4].push(k); C.pc[k] = it[0]; }
+        else if (C.cf[k] === 2 && cat) { it[2] = 0; it[4].push(k); } // filtro, óleo… lançado como material de consumo
+        else if (C.cf[k] === 1 || C.cf[k] === 3) { if (it[2] === 1) it[2] = 2; it[4].push(k); C.cf[k] = 3; if (!C.tx[k]) C.tx[k] = it[3]; }
       });
     });
+    var mesmoTrecho = function (a, b) {
+      a = semAc(a).replace(/[^a-z0-9]+/g, ' ').trim(); b = semAc(b).replace(/[^a-z0-9]+/g, ' ').trim();
+      if (!a || !b) return false;
+      var n = Math.min(40, a.length, b.length);
+      return b.indexOf(a.slice(0, n)) >= 0 || a.indexOf(b.slice(0, n)) >= 0 || b.indexOf(a.slice(-n)) >= 0;
+    };
+    itens.forEach(function (it) {
+      // "confirmada" sem material ligado: a mesma peça já ligada em outro item do texto; senão, conferir
+      if (it[2] === 0 && !it[4].length) {
+        var irmao = itens.filter(function (x) { return x[0] === it[0] && x[4].length; })[0];
+        if (irmao) it[4] = irmao[4].slice(); else it[2] = 2;
+      }
+      // "conferir" porque havia consumo de tipo não reconhecido, que a 2ª leitura já resolveu
+      if (it[2] === 2 && it[0] !== OUTRAS && !it[4].length && !ks.some(function (k) { return C.cf[k] === 3; })) it[2] = 1;
+      // consumo confirmado na mesma frase da peça do texto ("os freios dos motores… estes foram substituídos"):
+      // a leitura do nome pode ter errado; não se afirma "sem consumo"
+      if (it[2] === 1) ks.forEach(function (k) {
+        if ((C.cf[k] === 0 && C.pc[k] === -2 || C.cf[k] === 3) && mesmoTrecho(C.tx[k], it[3])) { it[2] = C.cf[k] === 0 ? 0 : 2; it[4].push(k); if (C.cf[k] === 0) C.pc[k] = it[0]; }
+      });
+      // peça sem tipo conhecido ("Outras peças"): não dá para afirmar que falta consumo
+      if (it[2] === 1 && it[0] === OUTRAS) it[2] = 2;
+      // troca de antes ("o motor foi instalado recente", "já havia sido trocada") ou remontagem pós-work: conferir
+      if (it[2] === 1 && (/recente|anteriormente|ja (havia|haviam|tinha|tinham|foi|foram) (sido )?(substitu|troc|instal)|ja e (o|a) (segund|terceir|quart|quint)|(instalad|substituid|trocad)\w* .{0,25}(na data|no dia) \d{1,2}\//.test(semAc(it[3])) || /p[oó]s[- ]?work|\bHTN\b|\bHEX\b/i.test(O.desc[i]))) it[2] = 2;
+    });
   });
-  Object.keys(mudou).forEach(function (i) {
-    i = +i;
-    var sem = 0, vazio = 0;
-    (porOMc[i] || []).forEach(function (k) { if (C.cf[k] === 1) sem++; if (C.cf[k] === 4) vazio++; });
-    if (sem) return;
-    var se = SELOS[O.se[i]], fechada = O.st[i] === idxFech, nc = O.pi[i].some(function (it) { return it[2] === 1; });
-    if (vazio && !O.pi[i].length) O.se[i] = SELOS.indexOf('semExec');
-    else if (se === 'soBaixa' || se === 'diverge' || se === 'parcial') O.se[i] = SELOS.indexOf(fechada && nc ? 'parcial' : 'ok');
+  // selo de cada OM, refeito com o resultado final
+  SELOS.push('semExec', 'conferir');
+  O.pi.forEach(function (itens, i) {
+    var ks = (porOMc[i] || []).filter(function (k) { return C.cf[k] !== 2; }), fechada = O.st[i] === idxFech;
+    var c = [0, 0, 0, 0, 0]; ks.forEach(function (k) { c[C.cf[k]]++; });
+    var iOk = 0, iSem = 0, iConf = 0;
+    itens.forEach(function (it) { if (it[2] === 0) iOk++; else if (it[2] === 2) iConf++; else if (fechada) iSem++; });
+    var bom = c[0] + iOk, ruim = c[1] + iSem, conf = c[3] + iConf;
+    var selo = '';
+    if (!ks.length) selo = iSem ? 'soTexto' : (fechada && iConf) ? 'conferir' : '';
+    else if (!bom && !ruim && !conf) selo = c[4] ? 'semExec' : '';
+    else if (!bom && !ruim) selo = 'conferir';
+    else if (!bom && c[1] && !itens.length && !conf) selo = 'soBaixa';
+    else if (!bom && c[1] && itens.length) selo = 'diverge';
+    else if (bom && !ruim && !conf && !c[4]) selo = 'ok';
+    else selo = 'parcial';
+    O.se[i] = SELOS.indexOf(selo);
   });
 
   // ---- pendências ----------------------------------------------------------------------
@@ -335,6 +528,7 @@
 
   var datas = O.dt.filter(Boolean).sort();
   var D = {
+    regras: REGRAS,
     gerado: new Date().toISOString().slice(0, 10),
     periodo: [datas[0], datas[datas.length - 1]],
     status: dStatus.lista, parques: dParque.lista, ativos: dAtivo.lista,
@@ -351,5 +545,5 @@
     return wb.SheetNames.filter(function (n) { return /^Ordens de manuten|^Consumo de materiais|^Pend/i.test(n); });
   }
 
-  return { montar: montar, abasReconhecidas: abasReconhecidas, trocaNoTexto: trocaNoTexto };
+  return { montar: montar, abasReconhecidas: abasReconhecidas, trocaNoTexto: trocaNoTexto, REGRAS: REGRAS };
 });
