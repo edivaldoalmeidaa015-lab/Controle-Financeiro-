@@ -1,14 +1,10 @@
-# Blade #899
+**Empresa MegaWind – Cliente: Invenergy/Essentia**
 
-**Parque Eólico Asa Branca – MegaWind – Cliente: Invenergy/Essentia**
-**DADOS GERAIS**
 - **Tipo de atividade:** externa, com acesso por corda
-- **Defeito:** trinca
+- **Defeito:** trinca tranversal casca PS
 - **Início:** 23/11/2026
 - **Final:** 27/11/2026
-- **Dias em campo:** 5
 
-**EQUIPE ENVOLVIDA**
 - **Equipe 2:** Henrique Felix (N2), Fco Langerton (N1) e Victor Emanoel (N1)
 
 **ATIVIDADE REALIZADA**
