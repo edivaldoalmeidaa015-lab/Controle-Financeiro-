@@ -89,6 +89,9 @@ svg text{font-family:inherit}
 #resumo b{color:var(--texto)}
 #resumo .full{flex-basis:100%}
 .visor iframe{flex:1;border:0;width:100%;min-height:0;background:#525659}
+.paginas{flex:1;overflow:auto;background:#525659;padding:8px;min-height:0}
+.paginas canvas{display:block;margin:0 auto 8px;background:#fff;max-width:100%;height:auto}
+.paginas .carregando{color:#fff;text-align:center;padding:10px;font-size:13px}
 .visor .msg{flex:1;display:grid;place-items:center;color:var(--cinza);padding:20px;text-align:center}
 @media (max-width:1000px){
  .grade,.grade.meio{grid-template-columns:1fr}
@@ -256,6 +259,7 @@ svg text{font-family:inherit}
     <div id="resumo" hidden></div>
     <div class="msg" id="visorMsg">Clique em um relatório da lista para ver aqui.</div>
     <iframe id="visor" hidden title="Relatório"></iframe>
+    <div id="paginas" class="paginas" hidden></div>
    </div>
   </div>
  </section>
@@ -499,6 +503,8 @@ const TIPO_NOME={outro:'PDF',inspecao:'Inspeção de qualidade',blade:'Auditoria
 const VERSAO_CACHE='v3';
 let docs=[],rels=[],filtrados=[],atual=null,urlAtual=null,nomePasta='',ANO=new Date().getFullYear();
 const $=id=>document.getElementById(id);
+const lsGet=k=>{try{return lsGet(k)}catch(e){return null}};const lsSet=(k,v)=>{try{lsSet(k,v)}catch(e){}};
+let ONLINE=false;
 const sem=s=>semAcento(s).toLowerCase();
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmtD=d=>d?d.toLocaleDateString('pt-BR'):'–';
@@ -571,14 +577,14 @@ function datar(d){
  const dn=d.dataNome,dc=d.dataConteudo;
  const ok=x=>x&&x.getFullYear()===ANO&&(!d.mesPasta||x.getMonth()+1===d.mesPasta);
  // vale a data do nome do arquivo; se ela não bater com o ano/mês da pasta, usa a data de dentro do PDF
- d.data=ok(dn)?dn:ok(dc)?dc:d.mesPasta?new Date(ANO,d.mesPasta-1,dn&&dn.getFullYear()===ANO?Math.min(dn.getDate(),28):1):(dn||dc||new Date(d.file.lastModified));
+ d.data=ok(dn)?dn:ok(dc)?dc:d.mesPasta?new Date(ANO,d.mesPasta-1,dn&&dn.getFullYear()===ANO?Math.min(dn.getDate(),28):1):(dn||dc||new Date(d.file?d.file.lastModified:Date.now()));
  d.mes=d.data.getFullYear()===ANO?d.data.getMonth()+1:null;
 }
 
 // ---------- ler o conteúdo dos PDFs
 async function carregarPdfJs(){
  if(window.pdfjsLib)return true;
- for(const base of['https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/','https://unpkg.com/pdfjs-dist@3.11.174/build/']){
+ for(const base of[...(ONLINE?['lib/']:[]),'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/','https://unpkg.com/pdfjs-dist@3.11.174/build/']){
   try{await new Promise((ok,er)=>{const s=document.createElement('script');s.src=base+'pdf.min.js';s.onload=ok;s.onerror=er;document.head.appendChild(s)});
    pdfjsLib.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.js';return true}catch(e){}
  }return false;
@@ -661,12 +667,12 @@ function desenharGeral(){
  const noAno=tot.reduce((a,b)=>a+b,0);
  const mesesCom=tot.slice(0,ate).filter(v=>v>0).length;
  const media=noAno/Math.max(1,ate);
- let meta=+localStorage.getItem('metaMensal');if(!meta)meta=Math.max(1,Math.round(media));
+ let meta=+lsGet('metaMensal');if(!meta)meta=Math.max(1,Math.round(media));
  $('meta').value=meta;
  const plan=meta*ate,ader=plan?noAno/plan*100:0;
  const insp=rels.filter(d=>d.tipo==='inspecao'&&d.nota!=null);
  const notaMed=insp.length?insp.reduce((s,d)=>s+d.nota,0)/insp.length:null;
- const metaNota=+localStorage.getItem('metaNota')||90;
+ const metaNota=+lsGet('metaNota')||90;
  const acoes=insp.flatMap(d=>(d.acoes||[]).map(a=>({...a,doc:d})));const abertas=acoes.filter(a=>!/conclu|fechad|cancel/i.test(a.status));
  const wtgs=new Set(rels.map(d=>d.wtg).filter(Boolean)),parques=new Set(rels.map(d=>d.parque).filter(Boolean));
  const rdo=rels.filter(d=>d.tipo==='rdo');const hT=rdo.reduce((s,d)=>s+(d.horasTrab||0),0),hS=rdo.reduce((s,d)=>s+(d.horasStandby||0),0);
@@ -698,8 +704,8 @@ function desenharGeral(){
 }
 function ligarAbrir(el){el.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>verDoc(docs[+x.dataset.k]))}
 function verDoc(d){limparFiltros();filtrar();abrirAba('relatorios');abrirDoc(d)}
-$('meta').oninput=()=>{const v=+$('meta').value;if(v>0){localStorage.setItem('metaMensal',v);desenharGeral()}};
-$('metaNota').oninput=()=>{const v=+$('metaNota').value;if(v>0&&v<=100){localStorage.setItem('metaNota',v);desenharGeral();desenharQualidade()}};
+$('meta').oninput=()=>{const v=+$('meta').value;if(v>0){lsSet('metaMensal',v);desenharGeral()}};
+$('metaNota').oninput=()=>{const v=+$('metaNota').value;if(v>0&&v<=100){lsSet('metaNota',v);desenharGeral();desenharQualidade()}};
 
 function desenharCurva(porMes,meta,ate){
  const W=760,H=290,L=40,R=16,T=18,B=30,w=W-L-R,h=H-T-B;
@@ -748,7 +754,7 @@ function itensReprovados(){
 }
 function nomeSecao(s){return s.replace(/\s+/g,' ').replace(/Plataformadoyawdeck/i,'Plataforma do yaw deck').trim()}
 function desenharQualidade(){
- const metaNota=+localStorage.getItem('metaNota')||90;$('metaNota').value=metaNota;
+ const metaNota=+lsGet('metaNota')||90;$('metaNota').value=metaNota;
  const insp=rels.filter(d=>d.tipo==='inspecao'&&d.nota!=null).sort((a,b)=>a.data-b.data);
  const notas=insp.map(d=>d.nota);
  const med=notas.length?notas.reduce((a,b)=>a+b,0)/notas.length:null;
@@ -836,15 +842,16 @@ function filtrar(){
  filtrados=docs.filter(d=>(c==='anexo'?!!d.juntoCom:!d.juntoCom&&(!c||d.categoria===c))&&(!m||d.mes==m)&&(!p||d.parque===p)&&termos.every(t=>textoBusca(d).includes(t)))
   .sort((a,b)=>a.data-b.data||a.nome.localeCompare(b.nome));
  $('contagem').textContent=`${filtrados.length} relatórios`+(q?' · a busca olha o nome e o conteúdo':'');
- const metaNota=+localStorage.getItem('metaNota')||90;
+ const metaNota=+lsGet('metaNota')||90;
  $('listaRel').innerHTML=filtrados.map((d,i)=>`<div class="item${d===atual?' sel':''}" data-i="${i}"><div class="t">${esc(d.wtg?d.wtg+' · ':'')}${esc(d.assunto||d.nome)}</div><div class="i"><span class="tag" style="background:${d.juntoCom?'#7a8b94':COR[d.categoria]}">${d.juntoCom?'OM juntada':d.categoria}</span>${d.omDoc?'<span title="Tem a OM do Manusis junto">📎 OM</span>':''}<span>${fmtD(d.data)}</span>${d.tipo?`<span>${TIPO_NOME[d.tipo]}</span>`:''}${d.nota!=null&&(d.tipo==='inspecao'||d.tipo==='blade')?`<span class="pill ${d.nota>=metaNota?'ok':'al'}">${fmtN(d.nota,1)}%</span>`:''}${d.om?`<span>OM ${esc(d.om)}</span>`:''}</div></div>`).join('')||'<div class="item sb" style="cursor:default">Nada encontrado.</div>';
  $('listaRel').querySelectorAll('.item[data-i]').forEach(el=>el.onclick=()=>abrirDoc(filtrados[+el.dataset.i]));
 }
 function abrirDoc(d,semRolar){
  if(!d)return;atual=d;
  if(urlAtual)URL.revokeObjectURL(urlAtual);
- urlAtual=URL.createObjectURL(new Blob([d.file],{type:'application/pdf'}));
- $('visor').src=urlAtual;$('visor').hidden=false;$('visorMsg').hidden=true;
+ if(ONLINE){urlAtual=null;$('visorMsg').hidden=true;mostrarPaginas(d)}
+ else{urlAtual=URL.createObjectURL(new Blob([d.file],{type:'application/pdf'}));
+ $('visor').src=urlAtual;$('visor').hidden=false;$('visorMsg').hidden=true;}
  $('visorTitulo').textContent=(d.wtg?d.wtg+' · ':'')+(d.assunto||d.nome);$('visorTitulo').title=d.caminho;
  const par=d.omDoc||d.juntoCom;$('btAnexo').hidden=!par;$('btAnexo').textContent=d.omDoc?'📎 Ver a OM':'📄 Ver o relatório';$('btAnexo').onclick=()=>abrirDoc(par);
  const r=[];const kv=(k,v)=>v!=null&&v!==''&&r.push(`<span>${k}: <b>${esc(v)}</b></span>`);
@@ -871,6 +878,40 @@ function passo(n){const i=filtrados.indexOf(atual);const j=i<0?0:i+n;if(j>=0&&j<
 $('btAnt').onclick=()=>passo(-1);$('btProx').onclick=()=>passo(1);
 $('btNova').onclick=()=>{if(urlAtual)window.open(urlAtual,'_blank')};
 document.addEventListener('keydown',e=>{if($('aba-relatorios').classList.contains('ativo')&&!/INPUT|SELECT/.test(e.target.tagName)){if(e.key==='ArrowDown'||e.key==='ArrowRight'){passo(1);e.preventDefault()}if(e.key==='ArrowUp'||e.key==='ArrowLeft'){passo(-1);e.preventDefault()}}});
+
+// ---------- modo online: dados já lidos (dados.json) e PDFs junto do painel
+let vezPdf=0,obsPag=null;
+async function mostrarPaginas(d){
+ const box=$('paginas');box.hidden=false;const vez=++vezPdf;box.innerHTML='<div class="carregando">Abrindo o PDF…</div>';box.scrollTop=0;
+ try{
+  if(!await carregarPdfJs())throw new Error('leitor');
+  const r=await fetch(d.url);if(!r.ok)throw new Error('arquivo');
+  const pdf=await pdfjsLib.getDocument({data:await r.arrayBuffer()}).promise;if(vez!==vezPdf){pdf.destroy();return}
+  box.innerHTML='';if(obsPag)obsPag.disconnect();
+  const larg=Math.min(box.clientWidth-16,1100);
+  obsPag=new IntersectionObserver(es=>es.forEach(async e=>{if(!e.isIntersecting||e.target.dataset.ok)return;e.target.dataset.ok=1;obsPag.unobserve(e.target);
+   const pg=await pdf.getPage(+e.target.dataset.p);if(vez!==vezPdf)return;const v0=pg.getViewport({scale:1});const esc=larg/v0.width;const dpr=Math.min(2,devicePixelRatio||1);
+   const vp=pg.getViewport({scale:esc*dpr});const c=e.target;c.width=vp.width;c.height=vp.height;c.style.width=Math.round(vp.width/dpr)+'px';c.style.height=Math.round(vp.height/dpr)+'px';
+   await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise}),{root:box,rootMargin:'600px'});
+  for(let p=1;p<=pdf.numPages;p++){const c=document.createElement('canvas');c.dataset.p=p;c.style.width=larg+'px';c.style.height=Math.round(larg*1.414)+'px';box.appendChild(c);obsPag.observe(c)}
+  const n=document.createElement('div');n.className='carregando';n.textContent=pdf.numPages+(pdf.numPages>1?' páginas':' página');box.prepend(n);
+ }catch(e){if(vez===vezPdf)box.innerHTML='<div class="carregando">Não foi possível abrir este PDF.</div>'}
+}
+(async()=>{
+ let j;try{const r=await fetch('dados.json');if(!r.ok)return;j=await r.json()}catch(e){return}
+ ONLINE=true;document.body.classList.add('online');
+ $('btPasta').hidden=true;$('btReabrir').hidden=true;$('btNova').hidden=true;
+ const dt=s=>{if(!s)return null;const m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})/);return m?new Date(+m[1],+m[2]-1,+m[3]):null};
+ nomePasta=j.pasta;
+ docs=j.docs.map(x=>{const d={...x};for(const c of['dataNome','dataConteudo','dataFim'])d[c]=dt(d[c]);(d.acoes||[]).forEach(a=>a.prazo=dt(a.prazo));d.mesPasta=mesDaPasta(d.caminho);d.lido=true;d.file=null;
+  const w=achaWtg(d.nome);if(w){d.wtg=w;d.parque=parqueDe(w)}return d});
+ const m=/20\d\d/.exec(nomePasta);const anos={};docs.forEach(d=>{if(d.dataNome){const a=d.dataNome.getFullYear();anos[a]=(anos[a]||0)+1}});
+ ANO=m?+m[0]:+(Object.entries(anos).sort((a,b)=>b[1]-a[1])[0]||[new Date().getFullYear()])[0];
+ docs.forEach(datar);
+ $('vazio').hidden=true;document.querySelectorAll('.aba').forEach(s=>s.hidden=false);
+ preencherFiltros();atualizar();
+ $('subtitulo').textContent+=` · dados de ${new Date(dt(j.gerado)).toLocaleDateString('pt-BR')}`;
+})();
 </script>
 </body>
 </html>
