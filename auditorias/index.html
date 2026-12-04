@@ -857,18 +857,6 @@ function abrirDoc(d,semRolar){
  const r=[];const kv=(k,v)=>v!=null&&v!==''&&r.push(`<span>${k}: <b>${esc(v)}</b></span>`);
  if(d.semTexto)r.push('<span class="full" style="color:var(--laranja)">Este PDF foi salvo como imagem (Microsoft Print to PDF): o painel só leu o nome do arquivo.</span>');
  if(d.erro)r.push('<span class="full" style="color:var(--verm)">Não foi possível ler este PDF (arquivo vazio ou corrompido).</span>');
- kv('Data',fmtD(d.data));kv('Tipo',d.juntoCom?'OM juntada a um relatório':TIPO_NOME[d.tipo]);if(d.omDoc&&d.omDoc.om&&d.omDoc.om!==d.om)kv('OM do Manusis',d.omDoc.om);kv('Aerogerador',d.wtg);kv('Parque',d.parque);kv(d.tipo==='rdo'?'OS':'OM',d.om);
- if(d.tipo==='inspecao'){kv('Nota',`${fmtN(d.nota,2)}% (${d.pontos}/${d.pontosMax})`);kv('Itens reprovados',(d.itensNao||[]).length);kv('Ações',d.nAcoes);kv('Empresa',d.empresa);kv('Equipe',d.colaboradores);
-  if((d.itensNao||[]).length)r.push(`<span class="full">Reprovados: <b>${d.itensNao.map(i=>esc(i.item)+(i.obs?` <span style="font-weight:400">(${esc(i.obs)})</span>`:'')).join(' · ')}</b></span>`);
-  (d.acoes||[]).forEach(a=>r.push(`<span class="full">Ação (${esc(a.status)}, prazo ${a.prazo?fmtD(new Date(a.prazo)):'–'}): <b>${esc(a.item)}</b> – ${esc(a.descricao)}</span>`))}
- if(d.tipo==='blade'){kv('Nota',`${fmtN(d.nota,2)}% (${d.pontos}/${d.pontosMax})`);kv('Pá',d.pa);kv('Categoria do dano',d.cat);kv('Modelo',d.modeloPa);kv('Método',d.metodo);kv('Período',d.dataFim?`${fmtD(d.dataConteudo)} a ${fmtD(d.dataFim)}`:null);kv('Empresa',d.empresa);kv('Equipe',d.colaboradores);
-  if((d.itensNao||[]).length)r.push(`<span class="full">Reprovados: <b>${esc(d.itensNao.map(i=>i.item).join(' · '))}</b></span>`)}
- if(d.tipo==='rdo'){kv('Componente',d.componente);kv('Trabalho',fmtH(d.horasTrab||0));kv('Parado',fmtH(d.horasStandby||0));kv('Técnicos',d.tecnicos);
-  if((d.atividades||[]).length)r.push(`<span class="full">Atividades: <b>${esc(d.atividades.join(' / '))}</b></span>`);
-  (d.standby||[]).forEach(s=>r.push(`<span class="full">Parado ${fmtH(s.horas)}: <b>${esc(s.motivo)}</b></span>`))}
- if(d.tipo==='om'){kv('Tipo de serviço',d.tipoServico);kv('Natureza',d.natureza);kv('Máquina parada',d.maquinaParada);
-  if(d.descricao)r.push(`<span class="full">Descrição: <b>${esc(d.descricao)}</b></span>`);
-  if(d.servico)r.push(`<span class="full">Serviço executado: <b>${esc(d.servico.slice(0,400))}</b></span>`)}
  $('resumo').innerHTML=r.join('');$('resumo').hidden=!r.length;
  $('listaRel').querySelectorAll('.item[data-i]').forEach(el=>el.classList.toggle('sel',filtrados[+el.dataset.i]===d));
  const sel=$('listaRel').querySelector('.item.sel');if(sel)sel.scrollIntoView({block:'nearest'});
