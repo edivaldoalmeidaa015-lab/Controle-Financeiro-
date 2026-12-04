@@ -6,80 +6,103 @@
 <title>Painel de Inspeções</title>
 <meta name="theme-color" content="#004a6b">
 <style>
-:root{--azul:#004a6b;--azul2:#0a6c96;--claro:#e6f0f4;--fundo:#f2f6f8;--texto:#0c2a38;--cinza:#5d7380;--linha:#d6e2e8;--verde:#1d8a5b;--laranja:#d9822b;--verm:#c0392b}
-*{box-sizing:border-box}
-[hidden]{display:none!important}
+:root{--azul:#004a6b;--azul2:#0a6c96;--claro:#e6f0f4;--fundo:#f2f6f8;--texto:#0c2a38;--cinza:#5d7380;--linha:#d6e2e8;--verde:#1d8a5b;--laranja:#c8741f;--verm:#c0392b;
+ --c1:#257de0;--c2:#f47230;--c3:#00b894;--c4:#f2a600}
+*{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:var(--fundo);color:var(--texto);font-size:15px}
 header{background:var(--azul);color:#fff;padding:12px 18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 header h1{font-size:19px;margin:0;font-weight:600}
-header .sub{font-size:12.5px;opacity:.8}
+header .sub{font-size:12.5px;opacity:.85}
 .btn{border:0;border-radius:8px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer;background:#fff;color:var(--azul)}
 .btn.sec{background:transparent;color:#fff;border:1px solid #ffffff88}
-.btn.min{padding:6px 10px;font-size:13px;background:var(--claro)}
+.btn.min{padding:6px 10px;font-size:13px;background:var(--claro);color:var(--azul)}
 .acoes{display:flex;gap:8px;flex-wrap:wrap}
-nav{display:flex;gap:4px;background:#fff;border-bottom:1px solid var(--linha);padding:0 12px;position:sticky;top:0;z-index:5;overflow-x:auto}
-nav button{border:0;background:none;padding:13px 16px;font:inherit;font-weight:600;color:var(--cinza);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+#barraLeitura{background:#fff8e6;border-bottom:1px solid #f0dfb0;padding:7px 18px;font-size:13px;color:#6b5414;display:flex;gap:12px;align-items:center}
+#barraLeitura .trilho{flex:1;max-width:320px;height:6px;background:#f0e3bf;border-radius:3px;overflow:hidden}
+#barraLeitura .trilho b{display:block;height:100%;width:0;background:var(--laranja)}
+nav{display:flex;gap:2px;background:#fff;border-bottom:1px solid var(--linha);padding:0 10px;position:sticky;top:0;z-index:5;overflow-x:auto}
+nav button{border:0;background:none;padding:13px 15px;font:inherit;font-weight:600;color:var(--cinza);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
 nav button.ativo{color:var(--azul);border-bottom-color:var(--azul)}
 main{padding:16px;max-width:1500px;margin:0 auto}
 .aba{display:none}.aba.ativo{display:block}
 .vazio{background:#fff;border-radius:12px;padding:34px 22px;text-align:center;border:1px dashed var(--linha)}
 .vazio h2{margin:0 0 8px;color:var(--azul)}
-.vazio p{color:var(--cinza);max-width:620px;margin:8px auto}
+.vazio p{color:var(--cinza);max-width:640px;margin:8px auto}
 .vazio .btn{background:var(--azul);color:#fff;margin-top:10px}
 .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
-.card{background:#fff;border-radius:12px;padding:14px 16px;border:1px solid var(--linha);border-left:5px solid var(--azul2)}
-.card .rot{font-size:12.5px;color:var(--cinza);text-transform:uppercase;letter-spacing:.03em}
-.card .val{font-size:28px;font-weight:700;margin-top:4px;color:var(--azul)}
+.card{background:#fff;border-radius:12px;padding:13px 16px;border:1px solid var(--linha);border-left:5px solid var(--azul2);min-width:0}
+.card .rot{font-size:12px;color:var(--cinza);text-transform:uppercase;letter-spacing:.03em}
+.card .val{font-size:27px;font-weight:700;margin-top:3px;color:var(--azul);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card .det{font-size:12.5px;color:var(--cinza);margin-top:2px}
 .card.ok{border-left-color:var(--verde)}.card.ok .val{color:var(--verde)}
 .card.al{border-left-color:var(--laranja)}.card.al .val{color:var(--laranja)}
 .card.rd{border-left-color:var(--verm)}.card.rd .val{color:var(--verm)}
-.grade{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+.grade{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:16px}
+.grade.meio{grid-template-columns:1fr 1fr}
 .caixa{background:#fff;border-radius:12px;border:1px solid var(--linha);padding:14px 16px;min-width:0}
 .caixa h3{margin:0 0 4px;font-size:16px;color:var(--azul)}
 .caixa .nota{font-size:12.5px;color:var(--cinza);margin:0 0 8px}
 .meta{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--cinza);flex-wrap:wrap;margin-bottom:6px}
-.meta input{width:70px;padding:5px 7px;border:1px solid var(--linha);border-radius:6px;font:inherit}
+.meta input{width:64px;padding:5px 7px;border:1px solid var(--linha);border-radius:6px;font:inherit}
 svg text{font-family:inherit}
-.legenda{display:flex;gap:16px;font-size:12.5px;color:var(--cinza);flex-wrap:wrap}
-.legenda i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.legenda{display:flex;gap:14px;font-size:12.5px;color:var(--cinza);flex-wrap:wrap;margin-top:4px}
+.legenda i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px}
+.legenda i.ln{height:3px;width:16px;vertical-align:middle}
 .lista{list-style:none;margin:0;padding:0}
-.lista li{display:flex;justify-content:space-between;gap:10px;padding:8px 4px;border-bottom:1px solid var(--fundo);cursor:pointer;align-items:center}
-.lista li:hover{background:var(--claro)}
+.lista li{display:flex;justify-content:space-between;gap:10px;padding:7px 4px;border-bottom:1px solid var(--fundo);align-items:center}
+.lista li[data-k],.lista li[data-f]{cursor:pointer}
+.lista li[data-k]:hover,.lista li[data-f]:hover{background:var(--claro)}
 .lista .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.lista .qt{font-weight:700;color:var(--azul);flex:none}
-.barra{height:6px;background:var(--claro);border-radius:3px;margin-top:4px}
-.barra b{display:block;height:100%;background:var(--azul2);border-radius:3px}
-.rel{display:grid;grid-template-columns:380px 1fr;gap:14px;height:calc(100vh - 150px);min-height:480px}
+.lista .qt{font-weight:700;color:var(--azul);flex:none;min-width:28px;text-align:right}
+.lista .sb{font-size:12px;color:var(--cinza)}
+.barra{height:8px;background:var(--claro);border-radius:4px;margin-top:4px;display:flex;overflow:hidden;gap:2px}
+.barra b{display:block;height:100%;background:var(--azul2)}
+.barra b:last-child{border-radius:0 4px 4px 0}
+.tabela{width:100%;border-collapse:collapse;font-size:13.5px}
+.tabela th{text-align:left;color:var(--cinza);font-weight:600;font-size:12px;text-transform:uppercase;padding:7px 8px;border-bottom:2px solid var(--linha);white-space:nowrap}
+.tabela td{padding:8px;border-bottom:1px solid var(--fundo);vertical-align:top}
+.tabela tr[data-k]{cursor:pointer}.tabela tr[data-k]:hover td{background:var(--claro)}
+.rolar{overflow-x:auto}
+.pill{display:inline-block;border-radius:10px;padding:1px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.pill.ok{background:#e0f3ea;color:var(--verde)}.pill.al{background:#fbeedd;color:#9a5512}.pill.rd{background:#fbe3df;color:var(--verm)}.pill.nt{background:var(--claro);color:var(--azul)}
+.tag{border-radius:10px;padding:1px 8px;font-size:11.5px;font-weight:600;color:#fff}
+.camp{border:1px solid var(--linha);border-radius:10px;padding:12px;margin-bottom:10px}
+.camp h4{margin:0 0 4px;font-size:15px}
+.camp .kv{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--cinza)}
+.camp .kv b{color:var(--texto)}
+.rel{display:grid;grid-template-columns:400px 1fr;gap:14px;height:calc(100vh - 150px);min-height:520px}
 .painelLista{display:flex;flex-direction:column;background:#fff;border:1px solid var(--linha);border-radius:12px;min-height:0}
 .filtros{padding:10px;display:grid;gap:8px;border-bottom:1px solid var(--linha)}
-.filtros input,.filtros select{width:100%;padding:8px 10px;border:1px solid var(--linha);border-radius:8px;font:inherit;background:#fff}
-.filtros .lin{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.filtros input,.filtros select{width:100%;padding:8px 10px;border:1px solid var(--linha);border-radius:8px;font:inherit;background:#fff;min-width:0}
+.filtros .lin{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
 .cont{font-size:12.5px;color:var(--cinza)}
 #listaRel{overflow:auto;flex:1;min-height:0}
-.item{padding:10px 12px;border-bottom:1px solid var(--fundo);cursor:pointer}
+.item{padding:9px 12px;border-bottom:1px solid var(--fundo);cursor:pointer}
 .item:hover{background:var(--claro)}
-.item.sel{background:#d3e7f0;border-left:4px solid var(--azul)}
+.item.sel{background:#d3e7f0;box-shadow:inset 4px 0 var(--azul)}
 .item .t{font-weight:600;font-size:14px;word-break:break-word}
-.item .i{font-size:12px;color:var(--cinza);margin-top:3px;display:flex;gap:8px;flex-wrap:wrap}
-.tag{background:var(--claro);color:var(--azul);border-radius:10px;padding:1px 8px;font-size:11.5px;font-weight:600}
-.tag.d{background:#fbe3df;color:var(--verm)}.tag.c{background:#e0f3ea;color:var(--verde)}
+.item .i{font-size:12px;color:var(--cinza);margin-top:4px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .visor{background:#fff;border:1px solid var(--linha);border-radius:12px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
 .visor .topo{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--linha);flex-wrap:wrap}
 .visor .topo .tt{flex:1;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#resumo{padding:8px 12px;border-bottom:1px solid var(--linha);font-size:13px;display:flex;gap:6px 16px;flex-wrap:wrap;color:var(--cinza);max-height:150px;overflow:auto}
+#resumo b{color:var(--texto)}
+#resumo .full{flex-basis:100%}
 .visor iframe{flex:1;border:0;width:100%;min-height:0;background:#525659}
 .visor .msg{flex:1;display:grid;place-items:center;color:var(--cinza);padding:20px;text-align:center}
-.prog{font-size:12.5px;color:var(--cinza);margin:6px 0}
-@media (max-width:900px){
- .grade{grid-template-columns:1fr}
- .cards{grid-template-columns:repeat(2,1fr);gap:8px}
- .card{padding:10px 12px}
+@media (max-width:1000px){
+ .grade,.grade.meio{grid-template-columns:1fr}
  .rel{grid-template-columns:1fr;height:auto}
- .painelLista{max-height:55vh}
- .visor{height:75vh}
+ .painelLista{max-height:60vh}
+ .visor{height:80vh}
+}
+@media (max-width:600px){
  main{padding:10px}
- .card .val{font-size:24px}
+ .cards{grid-template-columns:repeat(2,1fr);gap:8px}
+ .card{padding:10px 12px}.card .val{font-size:22px}
  .visor .topo .tt{flex-basis:100%;order:-1;white-space:normal}
+ .filtros .lin{grid-template-columns:1fr 1fr}
+ .tabela .esc{display:none}
 }
 </style>
 </head>
@@ -89,61 +112,134 @@ svg text{font-family:inherit}
  <div class="acoes">
   <button class="btn" id="btPasta">📂 Escolher pasta</button>
   <button class="btn sec" id="btReabrir" hidden>↻ Reabrir última pasta</button>
-  <button class="btn sec" id="btLer" hidden title="Lê o texto de cada PDF para a busca achar palavras dentro dos relatórios">🔎 Ler conteúdo dos PDFs</button>
  </div>
  <input type="file" id="inPasta" webkitdirectory directory multiple hidden>
 </header>
+<div id="barraLeitura" hidden><span id="txtLeitura">Lendo…</span><div class="trilho"><b id="trilho"></b></div></div>
 <nav>
  <button data-aba="geral" class="ativo">Visão geral</button>
+ <button data-aba="qualidade">Qualidade</button>
+ <button data-aba="mce">MCE</button>
  <button data-aba="relatorios">Relatórios</button>
 </nav>
 <main>
- <section class="aba ativo" id="aba-geral">
-  <div class="vazio" id="vazio">
-   <h2>Escolha a pasta “2. Edivaldo - Relatórios de Inspeção”</h2>
-   <p>O painel lê as subpastas de cada mês (01-Janeiro a 12-Dezembro), a pasta <b>Desvios</b> e a <b>Checklist</b>, e monta os indicadores e a Curva S.</p>
-   <p>Nada sai do seu computador: os PDFs são lidos só aqui, no navegador.</p>
-   <button class="btn" onclick="escolherPasta()">📂 Escolher pasta</button>
-  </div>
-  <div id="conteudo" hidden>
-   <div class="cards" id="cards"></div>
-   <div class="grade">
-    <div class="caixa">
-     <h3>Curva S – inspeções acumuladas no ano</h3>
-     <div class="meta">Meta por mês: <input type="number" id="meta" min="0" step="1"> relatórios <span id="metaInfo"></span></div>
-     <div id="curva"></div>
-     <div class="legenda"><span><i style="background:#9fb4bf"></i>Planejado (acumulado)</span><span><i style="background:var(--azul2)"></i>Realizado (acumulado)</span><span><i style="background:#cfe3ec;height:10px"></i>Realizado no mês</span></div>
-    </div>
-    <div class="caixa">
-     <h3>Principais locais / equipamentos</h3>
-     <p class="nota">Pelo código no início do nome do arquivo. Clique para ver os relatórios.</p>
-     <ul class="lista" id="principais"></ul>
-    </div>
+ <div class="vazio" id="vazio">
+  <h2>Escolha a pasta “2. Edivaldo - Relatórios de Inspeção”</h2>
+  <p>O painel lê as pastas de cada mês (01-Janeiro a 12-Dezembro) e as subpastas Preventiva, Corretiva, MCE - RDO e Outros. Ele abre cada PDF e tira a nota da inspeção, as ações, o aerogerador, a OM e as horas de MCE.</p>
+  <p>Nada sai do seu computador: os PDFs são lidos só aqui, no navegador.</p>
+  <button class="btn" onclick="escolherPasta()">📂 Escolher pasta</button>
+ </div>
+ <section class="aba ativo" id="aba-geral" hidden>
+  <div class="cards" id="cardsGeral"></div>
+  <div class="grade">
+   <div class="caixa">
+    <h3>Curva S – relatórios acumulados no ano</h3>
+    <div class="meta">Meta por mês: <input type="number" id="meta" min="1" step="1"> relatórios <span id="metaInfo"></span></div>
+    <div id="curva"></div>
+    <div class="legenda"><span><i class="ln" style="background:#9fb4bf"></i>Planejado (acumulado)</span><span><i class="ln" style="background:var(--azul)"></i>Realizado (acumulado)</span></div>
    </div>
-   <div class="grade" style="margin-top:16px">
-    <div class="caixa">
-     <h3>Relatórios por mês</h3>
-     <ul class="lista" id="porMes"></ul>
-    </div>
-    <div class="caixa">
-     <h3>Últimos relatórios</h3>
-     <p class="nota">Clique para abrir.</p>
-     <ul class="lista" id="ultimos"></ul>
-    </div>
+   <div class="caixa">
+    <h3>Relatórios por tipo</h3>
+    <p class="nota">Pela subpasta (Preventiva, Corretiva, MCE…). Clique para ver.</p>
+    <ul class="lista" id="porTipo"></ul>
+    <h3 style="margin-top:16px">Por parque</h3>
+    <ul class="lista" id="porParque"></ul>
+   </div>
+  </div>
+  <div class="grade">
+   <div class="caixa">
+    <h3>Relatórios por mês</h3>
+    <div id="colMes"></div>
+    <div class="legenda" id="legTipo"></div>
+   </div>
+   <div class="caixa">
+    <h3>Aerogeradores mais visitados</h3>
+    <p class="nota">Clique para ver os relatórios do aerogerador.</p>
+    <ul class="lista" id="topWtg"></ul>
+   </div>
+  </div>
+  <div class="grade meio">
+   <div class="caixa">
+    <h3>Itens mais reprovados nas inspeções</h3>
+    <p class="nota">Perguntas respondidas “Não”. Veja mais na aba Qualidade.</p>
+    <ul class="lista" id="topItensG"></ul>
+   </div>
+   <div class="caixa">
+    <h3>Últimos relatórios</h3>
+    <p class="nota">Clique para abrir.</p>
+    <ul class="lista" id="ultimos"></ul>
    </div>
   </div>
  </section>
- <section class="aba" id="aba-relatorios">
+ <section class="aba" id="aba-qualidade" hidden>
+  <div class="cards" id="cardsQual"></div>
+  <div class="grade">
+   <div class="caixa">
+    <h3>Nota de cada inspeção de qualidade</h3>
+    <div class="meta">Nota mínima esperada: <input type="number" id="metaNota" min="1" max="100" step="1"> %</div>
+    <div id="colNotas"></div>
+    <div class="legenda"><span><i style="background:var(--verde)"></i>Na meta</span><span><i style="background:var(--laranja)"></i>Abaixo da meta</span><span><i class="ln" style="background:var(--verm)"></i>Nota mínima</span></div>
+   </div>
+   <div class="caixa">
+    <h3>Nota média por parte da turbina</h3>
+    <p class="nota">Média das seções do checklist.</p>
+    <ul class="lista" id="porSecao"></ul>
+   </div>
+  </div>
+  <div class="grade meio">
+   <div class="caixa">
+    <h3>Itens mais reprovados</h3>
+    <p class="nota">Quantas inspeções responderam “Não”. Clique para ver quais.</p>
+    <ul class="lista" id="topItens"></ul>
+   </div>
+   <div class="caixa">
+    <h3>Ações abertas nas inspeções</h3>
+    <p class="nota">Pendências registradas no SafetyCulture.</p>
+    <div class="rolar"><table class="tabela" id="tabAcoes"></table></div>
+   </div>
+  </div>
+  <div class="caixa">
+   <h3>Todas as inspeções de qualidade</h3>
+   <p class="nota">Clique numa linha para abrir o relatório.</p>
+   <div class="rolar"><table class="tabela" id="tabInsp"></table></div>
+  </div>
+  <div class="caixa" id="caixaBlade" style="margin-top:16px" hidden>
+   <h3>Auditorias de reparo de pá</h3>
+   <p class="nota">Checklists de reparo de blade do SafetyCulture. Clique para abrir.</p>
+   <div class="rolar"><table class="tabela" id="tabBlade"></table></div>
+  </div>
+ </section>
+ <section class="aba" id="aba-mce" hidden>
+  <div class="cards" id="cardsMce"></div>
+  <div class="grade">
+   <div class="caixa">
+    <h3>Horas por dia de RDO</h3>
+    <div id="colMce"></div>
+    <div class="legenda"><span><i style="background:var(--c1)"></i>Trabalho</span><span><i style="background:var(--c4)"></i>Stand-by (parado)</span></div>
+   </div>
+   <div class="caixa">
+    <h3>Motivos de stand-by</h3>
+    <p class="nota">Horas paradas, somadas por motivo.</p>
+    <ul class="lista" id="motivos"></ul>
+   </div>
+  </div>
+  <div class="caixa">
+   <h3>Grandes componentes (MCE)</h3>
+   <p class="nota">Cada bloco junta os RDOs da mesma ordem de serviço. Clique num dia para abrir.</p>
+   <div id="campanhas"></div>
+  </div>
+ </section>
+ <section class="aba" id="aba-relatorios" hidden>
   <div class="rel">
    <div class="painelLista">
     <div class="filtros">
-     <input type="search" id="busca" placeholder="Buscar pelo nome (ou pelo conteúdo, depois de ler os PDFs)">
+     <input type="search" id="busca" placeholder="Buscar: aerogerador, OM, item, palavra do relatório…">
      <div class="lin">
-      <select id="fMes"><option value="">Todos os meses</option></select>
-      <select id="fCat"><option value="">Todos os tipos</option><option value="rel">Relatórios</option><option value="desvio">Desvios</option><option value="check">Checklists</option><option value="outro">Outros</option></select>
+      <select id="fMes"><option value="">Mês: todos</option></select>
+      <select id="fCat"><option value="">Tipo: todos</option></select>
+      <select id="fParque"><option value="">Parque: todos</option></select>
      </div>
      <div class="cont" id="contagem"></div>
-     <div class="prog" id="progresso" hidden></div>
     </div>
     <div id="listaRel"></div>
    </div>
@@ -152,8 +248,10 @@ svg text{font-family:inherit}
      <button class="btn min" id="btAnt">◀ Anterior</button>
      <button class="btn min" id="btProx">Próximo ▶</button>
      <span class="tt" id="visorTitulo">Nenhum relatório aberto</span>
+     <button class="btn min" id="btAnexo" hidden>📎 OM anexa</button>
      <button class="btn min" id="btNova">Abrir em nova aba</button>
     </div>
+    <div id="resumo" hidden></div>
     <div class="msg" id="visorMsg">Clique em um relatório da lista para ver aqui.</div>
     <iframe id="visor" hidden title="Relatório"></iframe>
    </div>
@@ -161,27 +259,268 @@ svg text{font-family:inherit}
  </section>
 </main>
 <script>
+// ===== Extrator: lê o texto dos PDFs e tira os dados de cada relatório =====
+const ROMANOS={I:1,II:2,III:3,IV:4,V:5,VI:6,VII:7,VIII:8,IX:9,X:10,XI:11,XII:12};
+function semAcento(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
+function normWtg(s){ // ABIV-11 -> AB04-11 ; ASB05-01 -> AB05-01 ; AB8-6 -> AB08-06
+ if(!s)return null;const t=s.toUpperCase().replace(/\s/g,'');
+ let m=t.match(/^AS?B(XII|XI|X|IX|VIII|VII|VI|V|IV|III|II|I)[-_](\d{1,2})$/);
+ if(m)return 'AB'+String(ROMANOS[m[1]]).padStart(2,'0')+'-'+m[2].padStart(2,'0');
+ m=t.match(/^AS?B(\d{1,2})[-_](\d{1,2})$/);
+ if(m)return 'AB'+m[1].padStart(2,'0')+'-'+m[2].padStart(2,'0');
+ return null;
+}
+function achaWtg(txt){
+ const re=/(?<![A-Za-z0-9])AS?B(?:XII|XI|X|IX|VIII|VII|VI|V|IV|III|II|I|\d{1,2})\s?[-_]\s?\d{1,2}(?!\d)/gi;let m;
+ while((m=re.exec(txt))){const w=normWtg(m[0].replace(/\s/g,''));if(w)return w}
+ return null;
+}
+function parqueDe(w){if(!w)return null;const n=+w.slice(2,4);const r=Object.keys(ROMANOS).find(k=>ROMANOS[k]===n);return 'Asa Branca '+(r||n)}
+function dataDe(s){ // 06-01-2026, 06_01_2026, 06.01.2026, 06/01/2026
+ const m=String(s).match(/\b(\d{1,2})[-_.\/](\d{1,2})[-_.\/](20\d\d)\b/);
+ if(!m)return null;const d=new Date(+m[3],+m[2]-1,+m[1]);return isNaN(d)?null:d;
+}
+function num(s){return parseFloat(String(s).replace(/\./g,'').replace(',','.'))}
+
+// Junta os pedaços de texto de cada página em linhas (como o "layout" do leitor de PDF)
+async function linhasDoPdf(pdf){
+ const linhas=[];
+ for(let p=1;p<=pdf.numPages;p++){
+  const pg=await pdf.getPage(p);const c=await pg.getTextContent();
+  const grupos=[];
+  for(const it of c.items){
+   if(!it.str||!it.str.trim()){continue}
+   const x=it.transform[4],y=it.transform[5];
+   let g=grupos.find(g=>Math.abs(g.y-y)<3);
+   if(!g){g={y,itens:[]};grupos.push(g)}
+   g.itens.push({x,w:it.width||0,s:it.str});
+  }
+  grupos.sort((a,b)=>b.y-a.y);
+  for(const g of grupos){
+   g.itens.sort((a,b)=>a.x-b.x);let s='',fim=null;
+   for(const it of g.itens){
+    if(fim!==null){const gap=it.x-fim;s+=gap>25?'\t':(gap>1.5&&!s.endsWith(' ')&&!it.s.startsWith(' ')?' ':'')}
+    s+=it.s;fim=it.x+it.w;
+   }
+   linhas.push(s.replace(/[ ]+/g,' ').trim());
+  }
+  pg.cleanup&&pg.cleanup();
+ }
+ return linhas;
+}
+
+function campo(linhas,rotulo){ // "Rótulo<tab>valor" (valor pode estar na linha de cima/baixo)
+ const r=semAcento(rotulo).toLowerCase();
+ for(let i=0;i<linhas.length;i++){
+  const l=linhas[i],ls=semAcento(l).toLowerCase();
+  if(ls.startsWith(r)){
+   const resto=l.slice(rotulo.length).replace(/^[\s:\t]+/,'').trim();
+   if(resto)return resto.replace(/\t+/g,' ').trim();
+   // valor quebrado em linhas vizinhas (sem rótulo)
+   const viz=[linhas[i-1],linhas[i+1]].filter(v=>v&&v.startsWith('\t'));
+   if(viz.length)return viz.map(v=>v.trim()).join(' ');
+  }
+  const k=l.indexOf('\t');
+  if(k>0&&semAcento(l.slice(0,k)).toLowerCase().trim()===r)return l.slice(k).trim();
+ }
+ return null;
+}
+function campoMulti(linhas,rotulo){ // junta as linhas de valor em volta do rótulo
+ const r=semAcento(rotulo).toLowerCase();
+ const i=linhas.findIndex(l=>semAcento(l).toLowerCase().replace(/\t.*/,'').trim()===r);
+ if(i<0)return null;
+ const partes=[];let j=i-1;const antes=[];
+ while(j>=0&&linhas[j].startsWith('\t')&&antes.length<3){antes.unshift(linhas[j].trim());j--}
+ const prop=linhas[i].split('\t').slice(1).join(' ').trim();
+ partes.push(...antes);if(prop)partes.push(prop);
+ j=i+1;while(j<linhas.length&&linhas[j].startsWith('\t')&&partes.length<6){partes.push(linhas[j].trim());j++}
+ return partes.join(' ').replace(/\s+/g,' ').trim()||null;
+}
+
+function analisarInspecao(L,d){
+ d.tipo='inspecao';
+ d.titulo=(L[0]+' '+(L[1]&&!/\d{2}\.\d{2}\.\d{4}/.test(L[1])?L[1]:'')).replace(/\s*-\s*$/,'').trim();
+ const cab=L.slice(0,12).join(' ');
+ let m=cab.match(/(\d+)\s*\/\s*(\d+)\s*\((\d+(?:,\d+)?)%\)/);
+ if(m){d.pontos=+m[1];d.pontosMax=+m[2];d.nota=num(m[3])}
+ m=cab.match(/\(\d+(?:,\d+)?%\)\s*(\d+)\s*A[cç][oõ]es\s*(\d+)/i);
+ if(m){d.sinalizados=+m[1];d.nAcoes=+m[2]}
+ m=cab.match(/(\d{2}\.\d{2}\.\d{4})\s*\/\s*([^\t]+?)\s*(?:\t|Conclu|$)/);if(m){d.dataConteudo=dataDe(m[1]);d.responsavel=m[2].trim()}
+ const w=campoMulti(L,'Wtg inspecionado');if(w){d.wtg=achaWtg(w)||d.wtg;const p=w.match(/Asa Branca\s+[IVX]+/i);if(p)d.parque=p[0]}
+ d.empresa=campoMulti(L,'Empresa contratada');
+ d.colaboradores=campoMulti(L,'Colaboradores');
+ const om=campo(L,'Número da OM');if(om&&+om.replace(/\D/g,''))d.om=om.replace(/\D/g,'');
+ if(!d.dataConteudo){const di=campo(L,'Data de início da atividade')||campo(L,'Data da atividade');if(di)d.dataConteudo=dataDe(di)}
+ const df=campo(L,'Data final da atividade');if(df)d.dataFim=dataDe(df);
+ // seções "3.Torre-16/17(94,12%)"
+ d.secoes=[];
+ for(const l of L){const s=l.match(/^(\d+(?:\.\d+)?)\.([^\t]*?)-(\d+)\/(\d+)\((\d+(?:,\d+)?)%\)$/);
+  if(s){let nome=s[2].replace(/([a-zà-ú])([A-ZÀ-Ú0-9])/g,'$1 $2').replace(/(\D)(\d)/g,'$1 $2').trim();
+   // o nome com espaços certos vem na linha logo abaixo ("Gearbox<tab>6 / 7 (85,71%)")
+   const iL=L.indexOf(l);for(let k=iL+1;k<=iL+3&&k<L.length;k++){const z=L[k].match(/^(.+?)\t\s*(\d+) \/ (\d+) \(/);if(z&&+z[2]===+s[3]&&+z[3]===+s[4]){nome=z[1].trim();break}}
+   nome=nome.replace(/\s*\(Check ?List[^)]*\)/i,'').trim();
+   d.secoes.push({id:s[1],nome,nivel:s[1].includes('.')?2:1,ok:+s[3],max:+s[4],pct:num(s[5])})}}
+ // itens respondidos "Não" (dentro das seções; ignora o bloco de Ações no começo)
+ const ini=L.findIndex(l=>/^\d+\.(?!A[cç][oõ]es)[^\t]*-\d+\/\d+\(/.test(l));
+ d.itensNao=[];let sec='';
+ for(let i=Math.max(0,ini);i<L.length;i++){
+  const l=L[i];const s=l.match(/^(\d+(?:\.\d+)?)\.([^\t]*?)-\d+\/\d+\(/);if(s){sec=d.secoes.find(x=>x.id===s[1])?.nome||'';continue}
+  const n=l.match(/^(.+?)\t(No|N[aã]o)$/i);
+  if(n){const q=n[1].trim();if(!d.itensNao.some(x=>x.item===q))d.itensNao.push({item:q,secao:sec})}
+ }
+ // ações (bloco "Ações" logo depois do cabeçalho)
+ d.acoes=[];
+ const iA=L.findIndex(l=>/^1\.A[cç][oõ]es$/.test(l)||/^A[cç][oõ]es\t\d+ a[cç]/.test(l));
+ if(iA>=0){
+  let local='',item='',desc=[];
+  for(let i=iA+1;i<L.length;i++){
+   const l=L[i];if(/^\d+\.[^\t]*-\d+\/\d+\(/.test(l))break;
+   if(/^A[cç][oõ]es\t/.test(l))continue;
+   const st=l.match(/^(Aberta|Em andamento|Conclu[ií]da|Fechada|Cancelada)\s*\|\s*Prioridade:\s*([^|]+)\|\s*Prazo:\s*([\d.]+)/i);
+   if(st){d.acoes.push({local,item,descricao:desc.join(' ').trim(),status:st[1],prioridade:st[2].trim(),prazo:dataDe(st[3])});local='';item='';desc=[];continue}
+   if(/^Foto\b/.test(l)||/^Criado por/.test(l))continue;
+   const n=l.match(/^(.+?)\t(.+)$/);
+   if(!local&&/ \/ /.test(l)&&!l.includes('\t')){local=l;continue}
+   if(n&&!item){item=n[1].trim();continue}
+   if(item&&!d.acoes.some(a=>a.descricao===l))desc.push(l);
+  }
+ }
+ if(d.nAcoes==null)d.nAcoes=d.acoes.length;
+}
+
+function analisarRdo(L,d){
+ d.tipo='rdo';
+ d.titulo=L[0];
+ const cab=L.slice(0,6).join(' ');
+ let m=cab.match(/\/\s*(\d{4,6})\s*\/\s*(AS?B[^\s\/]+)\s*\/\s*([^\/]+?)\s*\//);
+ if(m){d.om=m[1];d.wtg=normWtg(m[2])||d.wtg;d.componente=m[3].trim()}
+ const os=campo(L,'N° Ordem de Serviço OS');if(os&&/\d/.test(os))d.om=os.replace(/\D/g,'');
+ const comp=campo(L,'Componente Principal Substituído');if(comp)d.componente=comp;
+ const w=campoMulti(L,'WTG / Local');if(w){d.wtg=achaWtg(w)||d.wtg;const p=w.match(/Asa Branca\s+[IVX]+/i);if(p)d.parque=p[0]}
+ d.empresa=campo(L,'Empresa Responsável');
+ const q=campo(L,'Quantidade de Técnicos na Equipe');if(q)d.tecnicos=parseInt(q)||null;
+ const rdo=campo(L,'Nº do Relatório RDO');if(rdo)d.rdo=rdo;
+ m=cab.match(/(\d+)\s*\/\s*(\d+)\s*\((\d+(?:,\d+)?)%\)/);if(m)d.nota=num(m[3]);
+ // horas: blocos "Data e hora de Início / Término / Tipo de Hora"
+ d.horasTrab=0;d.horasStandby=0;d.atividades=[];d.standby=[];
+ let ini=null,fim=null,ativ=null,motivo=null,modo=null,buf=[];
+ const pegaHora=l=>{const m=l.match(/(\d{2})\.(\d{2})\.(\d{4})\s+(\d{2}):(\d{2})/);return m?new Date(+m[3],+m[2]-1,+m[1],+m[4],+m[5]):null};
+ for(let i=0;i<L.length;i++){
+  const l=L[i];
+  if(/^Defini[cç][aã]o de Atividade\t/.test(l)){ativ=l.split('\t').pop().trim();continue}
+  if(/^Atividades executadas$/.test(l)){modo='ativ';buf=[];continue}
+  if(/^Detalhamento do Motivo/.test(l)){modo='motivo';buf=[];continue}
+  if(/^Data e hora de In[ií]cio/.test(l)){if(modo==='ativ')d.atividades.push(buf.join(' ').trim());if(modo==='motivo')motivo=buf.join(' ').trim();modo=null;ini=pegaHora(l);continue}
+  if(/^Data e hora de T[eé]rmino/.test(l)){fim=pegaHora(l);continue}
+  if(/^Tipo de Hora/.test(l)){
+   let h=ini&&fim?(fim-ini)/36e5:0;if(h<0)h+=24;
+   if(/HSB|Stand/i.test(l)){d.horasStandby+=h;d.standby.push({motivo:motivo||ativ,horas:h})}else d.horasTrab+=h;
+   ini=fim=null;motivo=null;continue}
+  if(modo&&!/^(Private|Evid[eê]ncia|Descrever|Foto)/.test(l))buf.push(l.trim());
+ }
+ const i=L.findIndex(l=>/^Planejamento do dia seguinte/.test(l));
+ if(i>=0){const p=[];for(let j=i+1;j<L.length&&p.length<6;j++){if(/^(Instru|Assinar|Private)/.test(L[j]))break;p.push(L[j].trim())}d.proximoDia=p.join(' ')}
+ d.atividades=d.atividades.filter(Boolean);
+}
+
+function analisarOm(L,d){
+ d.tipo='om';
+ const t=L.join('\n');
+ let m=t.match(/Ordem de manuten[cç][aã]o\s*\t?\s*(\d{4,6})/);if(m)d.om=m[1];
+ m=t.match(/Tipo de servi[cç]o:\s*([^\t\n]+)/);if(m)d.tipoServico=m[1].trim();
+ m=t.match(/Natureza do servi[cç]o:\s*([^\t\n]+)/);if(m)d.natureza=m[1].trim();
+ m=t.match(/Ativo:\s*([^\t\n]+)/);if(m){d.ativo=m[1].trim();d.wtg=achaWtg(d.ativo)||d.wtg}
+ if(!d.wtg){m=t.match(/Localiza[cç][aã]o \d:\s*([^\t\n]+)/g);if(m)for(const x of m){const w=achaWtg(x);if(w){d.wtg=w;break}}}
+ m=t.match(/M[aá]quina parada\?\s*([^\t\n]+)/);if(m)d.maquinaParada=m[1].trim();
+ m=t.match(/Data\/hora abertura:\s*(\d{2}\/\d{2}\/\d{4})/);if(m)d.dataConteudo=dataDe(m[1]);
+ const iD=L.findIndex(l=>/^Descri[cç][aã]o:/.test(l));
+ if(iD>=0){const p=[];for(let j=iD+1;j<L.length&&p.length<5;j++){if(/^(N[aã]o h[aá]|M[aã]o de obra|Servi[cç]o executado)/.test(L[j]))break;p.push(L[j].trim())}d.descricao=p.join(' ').trim()}
+ const iS=L.findIndex(l=>/^Servi[cç]o executado/.test(l));
+ if(iS>=0){const p=[];for(let j=iS+1;j<L.length&&p.length<14;j++){const l=L[j];if(/^(Grupo de falha|Parada de m[aá]quina)/.test(l))break;if(/^(Usu[aá]rio|Data):/.test(l))continue;p.push(l.trim())}d.servico=p.join(' ').trim()}
+ const nd=(t.match(/\tN[aã]o\t\d{2}\/\d{2}\/\d{4}\s+\d{2}:\d{2}/g)||[]).length;d.fotos=nd||null;
+}
+
+// Classifica e lê um PDF. "linhas" vem de linhasDoPdf; caminho = "01-Janeiro/Preventiva/arquivo.pdf"
+function analisarPdf(linhas,caminho,paginas){
+ const nome=caminho.split('/').pop().replace(/\.pdf$/i,'').replace(/#U([0-9a-fA-F]{4})/g,(_,h)=>String.fromCharCode(parseInt(h,16)));
+ const pastas=caminho.split('/').slice(0,-1);
+ const d={caminho,nome,paginas,dataNome:dataDe(nome),wtg:achaWtg(nome),parque:null};
+ const pastaTipo=pastas.map(p=>semAcento(p).toLowerCase().trim()).join('/');
+ d.anexo=pastas.some(p=>/^oms?$/i.test(p.trim()));
+ let m=nome.match(/OM\s*-?\s*(\d{4,6})/i);if(m)d.om=String(+m[1]);
+ const topo=linhas.slice(0,6).join(' ');
+ if(/^REPARO DE BLADE|Auditoria de Reparos? em P[aá]s/i.test(linhas[0]||'')){analisarInspecao(linhas,d);d.tipo='blade';d.titulo='Auditoria de reparo de pá';
+  if(!d.dataConteudo){const di=campo(linhas,'Data inicial');if(di)d.dataConteudo=dataDe(di)}if(!d.dataFim){const df=campo(linhas,'Data final');if(df)d.dataFim=dataDe(df)}
+  if(!d.wtg){const w=campoMulti(linhas,'WTG Inspecionado');if(w){d.wtg=achaWtg(w);const p=w.match(/Asa Branca\s+[IVX]+/i);if(p)d.parque=p[0]}}
+  d.pa=campo(linhas,'BLADE DO REPARO (A-B ou C)?');if(!d.pa){const b=nome.match(/Blade\s*([ABC])\b/i);if(b)d.pa='BLADE-'+b[1].toUpperCase()}d.cat=campo(linhas,'CAT:');d.modeloPa=campo(linhas,'MODELO DA PÁ');d.metodo=campo(linhas,'FOI DEFINIDO O MÉTODO DE REPARO CONFORME')}
+ else if(/Inspe[cç][aã]o de Qualidade/i.test(topo)||/Wtg inspecionado/i.test(linhas.slice(0,30).join(' ')))analisarInspecao(linhas,d);
+ else if(/RDO/i.test(linhas[0]||'')||/N° Ordem de Servi[cç]o OS/i.test(linhas.slice(0,20).join(' ')))analisarRdo(linhas,d);
+ else if(/Ordem de manuten[cç][aã]o/i.test(topo))analisarOm(linhas,d);
+ else d.tipo='outro';
+ if(linhas.length===0&&paginas)d.semTexto=true;
+ // categoria do serviço: a subpasta dentro do mês (Preventiva, Corretiva, MCE, Reparo de blade…); sem subpasta, pelo conteúdo
+ const iMes=pastas.findIndex(p=>/^\s*\d{1,2}\s*[-–]\s*\D/.test(p));
+ const MESES_N=['janeiro','fevereiro','marco','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+ let sub=iMes>=0?pastas.slice(iMes+1).find(p=>!/^oms?$/i.test(p.trim())&&!MESES_N.includes(semAcento(p).toLowerCase().trim())):null;
+ const ss=semAcento(sub||'').toLowerCase();
+ if(/\bmce\b|\brdo\b/.test(ss)||(!sub&&d.tipo==='rdo'))d.categoria='MCE';
+ else if(/corretiv/.test(ss))d.categoria='Corretiva';
+ else if(/preventiv/.test(ss))d.categoria='Preventiva';
+ else if(/outro/.test(ss))d.categoria='Outros';
+ else if(/reparo|blade|\bpa\b/.test(ss)&&/blade|\bpa\b/.test(ss))d.categoria='Reparo de pá';
+ else if(/treinamento/.test(ss))d.categoria='Treinamento';
+ else if(sub)d.categoria=sub.trim().replace(/^./,c=>c.toUpperCase());
+ else if(/corretiv/i.test(d.tipoServico||''))d.categoria='Corretiva';
+ else if(/preventiv/i.test(d.tipoServico||'')||d.tipo==='inspecao')d.categoria='Preventiva';
+ else d.categoria='Outros';
+ if(!d.parque)d.parque=parqueDe(d.wtg);
+ if(d.om)d.om=String(+d.om);
+ // assunto curto (o que vem depois do código no nome do arquivo)
+ let a=nome.replace(/^\s*\d{1,2}[-_.]\d{1,2}[-_.]20\d\d\s*-?\s*/,'').replace(/\bAS?B[IVX\d]+\s?-\s?\d+\b\s*-?\s*/i,'').replace(/OM\s*-?\s*\d+\s*-?\s*/i,'').replace(/\s*-?\s*Revisado\s*$/i,'').trim().replace(/^-\s*/,'').replace(/\s*-\s*$/,'');
+ if(d.tipo==='blade'&&/^RELAT/i.test(a))a='Auditoria de reparo de pá'+(d.pa?' · '+d.pa:'');
+ if(!a)a=d.tipo==='inspecao'?'Inspeção de qualidade':d.descricao||d.componente||'';
+ d.assunto=a;
+ return d;
+}
+if(typeof module!=='undefined')module.exports={linhasDoPdf,analisarPdf,normWtg,achaWtg,dataDe};
+// ===== Painel =====
 const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
-const CAT_NOME={rel:'Relatório',desvio:'Desvio',check:'Checklist',outro:'Outro'};
-let docs=[],filtrados=[],atual=-1,urlAtual=null,nomePasta='';
+let CATS=['Preventiva','Corretiva','MCE','Outros'];
+const COR={Preventiva:'var(--c1)',Corretiva:'var(--c2)',MCE:'var(--c3)',Outros:'var(--c4)'};
+const COR_EXTRA=['#ee7fac','#6a4ce2','#008a17','#ec4647'];
+function ajustarCats(){const extras=[...new Set(docs.map(d=>d.categoria).filter(c=>c&&!COR[c]))].sort();extras.forEach((c,i)=>COR[c]=COR_EXTRA[Object.keys(COR).length-4]||'#7a8b94');
+ CATS=['Preventiva','Corretiva','MCE',...Object.keys(COR).filter(c=>!['Preventiva','Corretiva','MCE','Outros'].includes(c)),'Outros'].filter(c=>docs.some(d=>d.categoria===c)||['Preventiva','Corretiva','MCE','Outros'].includes(c))}
+const TIPO_NOME={outro:'PDF',inspecao:'Inspeção de qualidade',blade:'Auditoria de reparo de pá',om:'OM (Manusis)',rdo:'RDO de MCE',outro:'PDF'};
+const VERSAO_CACHE='v2';
+let docs=[],rels=[],filtrados=[],atual=null,urlAtual=null,nomePasta='',ANO=new Date().getFullYear();
 const $=id=>document.getElementById(id);
-const sem=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const sem=s=>semAcento(s).toLowerCase();
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmtD=d=>d?d.toLocaleDateString('pt-BR'):'–';
+const fmtN=(v,c=1)=>v==null||isNaN(v)?'–':(+v).toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:c});
+const fmtH=h=>fmtN(h,1)+' h';
+const desc=s=>String(s).replace(/#U([0-9a-fA-F]{4})/g,(_,h)=>String.fromCharCode(parseInt(h,16)));
 
 // ---------- abas
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>abrirAba(b.dataset.aba));
 function abrirAba(a){
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('ativo',b.dataset.aba===a));
  document.querySelectorAll('.aba').forEach(s=>s.classList.toggle('ativo',s.id==='aba-'+a));
+ scrollTo({top:0});
 }
 
-// ---------- escolher pasta (lembra a pasta no Edge/Chrome)
+// ---------- guardar pasta e leituras (IndexedDB)
+function idb(){return new Promise((ok,er)=>{const r=indexedDB.open('painelInspecoes',2);r.onupgradeneeded=()=>{const d=r.result;for(const n of['k','cache'])if(!d.objectStoreNames.contains(n))d.createObjectStore(n)};r.onsuccess=()=>ok(r.result);r.onerror=er})}
+let _db;async function db(){return _db||(_db=await idb())}
+async function guardar(loja,k,v){try{const d=await db();d.transaction(loja,'readwrite').objectStore(loja).put(v,k)}catch(e){}}
+async function ler(loja,k){try{const d=await db();return await new Promise(ok=>{const r=d.transaction(loja).objectStore(loja).get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)})}catch(e){return null}}
+
+// ---------- escolher pasta
 const temPicker='showDirectoryPicker' in window;
-function idb(){return new Promise((ok,er)=>{const r=indexedDB.open('painelInspecoes',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>ok(r.result);r.onerror=er})}
-async function guardar(k,v){const d=await idb();d.transaction('k','readwrite').objectStore('k').put(v,k)}
-async function ler(k){const d=await idb();return new Promise(ok=>{const r=d.transaction('k').objectStore('k').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)})}
 async function escolherPasta(){
  if(temPicker){
-  try{const h=await showDirectoryPicker({id:'inspecoes',mode:'read'});await guardar('pasta',h);await lerHandle(h)}catch(e){if(e.name!=='AbortError')$('inPasta').click()}
+  try{const h=await showDirectoryPicker({id:'inspecoes',mode:'read'});await guardar('k','pasta',h);await lerHandle(h)}
+  catch(e){if(e.name!=='AbortError')$('inPasta').click()}
  } else $('inPasta').click();
 }
 $('btPasta').onclick=escolherPasta;
@@ -191,7 +530,7 @@ $('inPasta').onchange=e=>{
  montar(fs.map(f=>({file:f,path:f.webkitRelativePath||f.name})));
 };
 async function lerHandle(h){
- $('subtitulo').textContent='Lendo a pasta…';nomePasta=h.name;
+ $('subtitulo').textContent='Procurando os PDFs na pasta…';nomePasta=h.name;
  const lista=[];
  async function andar(d,cam){for await(const [n,x] of d.entries()){
   if(x.kind==='directory')await andar(x,cam+n+'/');
@@ -199,142 +538,314 @@ async function lerHandle(h){
  }}
  await andar(h,h.name+'/');montar(lista);
 }
-(async()=>{if(!temPicker)return;const h=await ler('pasta');if(h){$('btReabrir').hidden=false;$('btReabrir').onclick=async()=>{
+(async()=>{if(!temPicker)return;const h=await ler('k','pasta');if(h){$('btReabrir').hidden=false;$('btReabrir').onclick=async()=>{
  try{if(await h.requestPermission({mode:'read'})==='granted')await lerHandle(h)}catch(e){escolherPasta()}}}})();
 
-// ---------- interpretar arquivos
-function mesDe(path){
- const partes=path.split('/').slice(1,-1);
- for(const p of partes.reverse()){
+// ---------- montar a base
+function mesDaPasta(path){
+ for(const p of path.split('/').slice(1,-1).reverse()){
   const m=p.match(/^\s*(\d{1,2})\s*[-–]\s*\D/);if(m&&+m[1]>=1&&+m[1]<=12)return +m[1];
-  const i=MESES.findIndex(n=>sem(p).includes(sem(n)));if(i>=0)return i+1;
  }return null;
 }
-function catDe(path,mes){const p=sem(path);if(p.includes('desvio'))return 'desvio';if(p.includes('checklist'))return 'check';return mes?'rel':'outro'}
-function codigoDe(nome){
- const b=nome.replace(/\.pdf$/i,'');const m=b.match(/^\s*([A-Za-z0-9][\w.\/]*(?:[-_][\w.]+)*?)\s+[-–]\s+/);
- if(m&&m[1].length<=24&&/\d/.test(m[1]))return m[1].toUpperCase();
- const t=b.match(/^([A-Z]{1,5}\d{1,4}(?:-\d{1,4})?)/i);return t?t[1].toUpperCase():null;
+let geracao=0;
+async function montar(lista){
+ const g=++geracao;
+ if(urlAtual){URL.revokeObjectURL(urlAtual);urlAtual=null}atual=null;
+ docs=lista.filter(x=>/\.pdf$/i.test(x.path)).map(x=>{
+  const caminho=desc(x.path);
+  const d=analisarPdf([],caminho,null);d.tipo=null;d.file=x.file;d.mesPasta=mesDaPasta(caminho);d.lido=false;return d});
+ const anos={};docs.forEach(d=>{if(d.dataNome){const a=d.dataNome.getFullYear();anos[a]=(anos[a]||0)+1}});
+ const m=/20\d\d/.exec(nomePasta);ANO=m?+m[0]:+(Object.entries(anos).sort((a,b)=>b[1]-a[1])[0]||[new Date().getFullYear()])[0];
+ docs.forEach(datar);
+ $('vazio').hidden=docs.length>0;document.querySelectorAll('.aba').forEach(s=>s.hidden=!docs.length);
+ if(!docs.length){$('vazio').querySelector('h2').textContent='Nenhum PDF encontrado nessa pasta';$('subtitulo').textContent='';return}
+ preencherFiltros();atualizar();
+ await lerConteudos(g);
 }
-function montar(lista){
- if(urlAtual){URL.revokeObjectURL(urlAtual);urlAtual=null}
- docs=lista.filter(x=>/\.pdf$/i.test(x.path)).map(x=>{const mes=mesDe(x.path);return{
-  file:x.file,path:x.path,nome:x.file.name.replace(/\.pdf$/i,''),mes,cat:catDe(x.path,mes),
-  cod:codigoDe(x.file.name),data:new Date(x.file.lastModified),texto:''}});
- docs.sort((a,b)=>(a.mes||99)-(b.mes||99)||a.nome.localeCompare(b.nome,'pt'));
- $('subtitulo').textContent=`Pasta: ${nomePasta} · ${docs.length} PDFs · lido em ${new Date().toLocaleString('pt-BR')}`;
- $('vazio').hidden=docs.length>0;$('conteudo').hidden=!docs.length;$('btLer').hidden=!docs.length;
- if(!docs.length){$('vazio').querySelector('h2').textContent='Nenhum PDF encontrado nessa pasta';return}
- const fm=$('fMes');fm.length=1;MESES.forEach((n,i)=>fm.add(new Option(n,i+1)));
- desenharGeral();filtrar();
+function datar(d){
+ const dn=d.dataNome,dc=d.dataConteudo;
+ const ok=x=>x&&x.getFullYear()===ANO&&(!d.mesPasta||x.getMonth()+1===d.mesPasta);
+ // vale a data do nome do arquivo; se ela não bater com o ano/mês da pasta, usa a data de dentro do PDF
+ d.data=ok(dn)?dn:ok(dc)?dc:d.mesPasta?new Date(ANO,d.mesPasta-1,dn&&dn.getFullYear()===ANO?Math.min(dn.getDate(),28):1):(dn||dc||new Date(d.file.lastModified));
+ d.mes=d.data.getFullYear()===ANO?d.data.getMonth()+1:null;
 }
+
+// ---------- ler o conteúdo dos PDFs
+async function carregarPdfJs(){
+ if(window.pdfjsLib)return true;
+ for(const base of['https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/','https://unpkg.com/pdfjs-dist@3.11.174/build/']){
+  try{await new Promise((ok,er)=>{const s=document.createElement('script');s.src=base+'pdf.min.js';s.onload=ok;s.onerror=er;document.head.appendChild(s)});
+   pdfjsLib.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.js';return true}catch(e){}
+ }return false;
+}
+async function lerConteudos(g){
+ const barra=$('barraLeitura');barra.hidden=false;$('txtLeitura').textContent='Carregando o leitor de PDF…';
+ const okJs=await carregarPdfJs();
+ if(!okJs){$('txtLeitura').textContent='Sem internet para carregar o leitor de PDF: o painel mostra só o que está no nome dos arquivos.';$('trilho').style.width='0';return}
+ let n=0,ult=0;
+ for(const d of docs){
+  if(g!==geracao)return;n++;
+  $('txtLeitura').textContent=`Lendo os relatórios: ${n} de ${docs.length}`;$('trilho').style.width=(n/docs.length*100)+'%';
+  const chave=VERSAO_CACHE+'|'+d.caminho+'|'+d.file.size+'|'+d.file.lastModified;
+  let info=await ler('cache',chave);
+  if(!info){
+   try{const pdf=await pdfjsLib.getDocument({data:await d.file.arrayBuffer(),verbosity:0}).promise;
+    const L=await linhasDoPdf(pdf);info=analisarPdf(L,d.caminho,pdf.numPages);info.texto=sem(L.join(' ')).slice(0,60000);pdf.destroy();
+    await guardar('cache',chave,info)}catch(e){info={tipo:'outro',erro:true}}
+  }
+  const keep={file:d.file,mesPasta:d.mesPasta,caminho:d.caminho,nome:d.nome};
+  Object.assign(d,info,keep);if(!d.wtg&&info.wtg)d.wtg=info.wtg;
+  // o código do nome do arquivo manda; se não houver, vale o do conteúdo
+  const wNome=achaWtg(d.nome);if(wNome){d.wtg=wNome;d.parque=parqueDe(wNome)}
+  d.lido=true;datar(d);
+  if(Date.now()-ult>700){ult=Date.now();atualizar()}
+ }
+ if(g!==geracao)return;
+ const nImg=docs.filter(d=>d.semTexto).length,nErr=docs.filter(d=>d.erro).length;
+ $('txtLeitura').textContent=`Pronto: ${docs.length} PDFs lidos.`+(nImg?` ${nImg} estão em imagem (só o nome foi lido).`:'')+(nErr?` ${nErr} não abriram (vazios ou corrompidos).`:'');$('trilho').style.width='100%';
+ if(!nImg&&!nErr)setTimeout(()=>{if(g===geracao)barra.hidden=true},2500);
+ atualizar();
+}
+
+// ---------- tudo que se redesenha
+function atualizar(){
+ ajustarCats();
+ rels=docs.filter(d=>!d.anexo);
+ // liga a OM anexa (pasta OMs) ao relatório do mesmo dia e aerogerador
+ const anexos=docs.filter(d=>d.anexo);
+ rels.forEach(r=>{r.anexoDoc=anexos.find(a=>a.wtg&&a.wtg===r.wtg&&a.dataNome&&r.dataNome&&a.dataNome.getDate()===r.dataNome.getDate()&&a.dataNome.getMonth()===r.dataNome.getMonth())||null});
+ const lidos=docs.filter(d=>d.lido).length;
+ $('subtitulo').textContent=`Pasta: ${nomePasta} · ${rels.length} relatórios${anexos.length?` + ${anexos.length} OMs anexas`:''} · ${ANO}`+(lidos<docs.length?` · lendo ${lidos}/${docs.length}`:'');
+ desenharGeral();desenharQualidade();desenharMce();filtrar();
+}
+function mesRef(){const h=new Date();return ANO<h.getFullYear()?12:ANO>h.getFullYear()?1:h.getMonth()+1}
+const card=(r,v,d,c='')=>`<div class="card ${c}"><div class="rot">${r}</div><div class="val" title="${esc(v)}">${v}</div><div class="det">${d}</div></div>`;
+function lista(el,itens,max,clique){
+ const mx=max||Math.max(1,...itens.map(i=>i.v));
+ el.innerHTML=itens.length?itens.map((it,i)=>`<li ${clique?`data-f="${i}"`:''}><div style="flex:1;min-width:0"><div class="nm" title="${esc(it.n)}">${esc(it.n)}${it.s?` <span class="sb">${esc(it.s)}</span>`:''}</div><div class="barra">${it.partes?it.partes.map(p=>`<b style="width:${p.v/mx*100}%;background:${p.c}" title="${esc(p.t)}"></b>`).join(''):`<b style="width:${it.v/mx*100}%;${it.c?'background:'+it.c:''}"></b>`}</div></div><span class="qt">${esc(it.r??it.v)}</span></li>`).join(''):'<li class="sb">Sem dados ainda.</li>';
+ if(clique)el.querySelectorAll('li[data-f]').forEach(li=>li.onclick=()=>clique(itens[+li.dataset.f]));
+}
+function irPara(f){limparFiltros();Object.entries(f).forEach(([k,v])=>$(k).value=v);filtrar();abrirAba('relatorios')}
 
 // ---------- visão geral
-function anoRef(){const anos=docs.map(d=>d.data.getFullYear());const m=/20\d\d/.exec(nomePasta);return m?+m[0]:Math.max(...anos)}
-function mesAtualRef(){const hoje=new Date();return anoRef()<hoje.getFullYear()?12:hoje.getMonth()+1}
 function desenharGeral(){
- const rel=docs.filter(d=>d.cat==='rel');
- const porMes=Array(12).fill(0);rel.forEach(d=>porMes[d.mes-1]++);
- const ate=mesAtualRef();
- const mesesCom=porMes.filter(v=>v>0).length;
- const media=rel.length/Math.max(1,ate);
- const maxV=Math.max(...porMes),maxI=porMes.indexOf(maxV);
+ const ate=mesRef();
+ const porMes=MESES.map(()=>Object.fromEntries(CATS.map(c=>[c,0])));
+ rels.forEach(d=>{if(d.mes)porMes[d.mes-1][d.categoria]++});
+ const tot=porMes.map(o=>CATS.reduce((s,c)=>s+o[c],0));
+ const noAno=tot.reduce((a,b)=>a+b,0);
+ const mesesCom=tot.slice(0,ate).filter(v=>v>0).length;
+ const media=noAno/Math.max(1,ate);
  let meta=+localStorage.getItem('metaMensal');if(!meta)meta=Math.max(1,Math.round(media));
  $('meta').value=meta;
- const plan=meta*ate,ating=plan?rel.length/plan*100:0;
- const desv=docs.filter(d=>d.cat==='desvio').length,chk=docs.filter(d=>d.cat==='check').length;
- const ult=[...rel].sort((a,b)=>b.data-a.data)[0];
- const locais=new Set(rel.map(d=>d.cod).filter(Boolean)).size;
- const mesAt=porMes[ate-1];
- const card=(r,v,d,c='')=>`<div class="card ${c}"><div class="rot">${r}</div><div class="val">${v}</div><div class="det">${d}</div></div>`;
- $('cards').innerHTML=
-  card('Relatórios no ano',rel.length,`média de ${media.toFixed(1).replace('.',',')} por mês`)+
-  card('Aderência à meta',ating.toFixed(0)+'%',`${rel.length} de ${plan} planejados até ${MESES[ate-1]}`,ating>=100?'ok':ating>=85?'al':'rd')+
-  card('Meses com inspeção',`${mesesCom}/${ate}`,'meses com pelo menos 1 relatório',mesesCom>=ate?'ok':'al')+
-  card('Mês com mais relatórios',maxV?MESES[maxI]:'–',`${maxV} relatórios`)+
-  card(`Em ${MESES[ate-1]}`,mesAt,`meta do mês: ${meta}`,mesAt>=meta?'ok':'al')+
-  card('Desvios',desv,'arquivos na pasta Desvios',desv?'rd':'ok')+
-  card('Checklists',chk,'arquivos na pasta Checklist')+
-  card('Locais / equipamentos',locais||'–',ult?`último relatório: ${ult.data.toLocaleDateString('pt-BR')}`:'');
+ const plan=meta*ate,ader=plan?noAno/plan*100:0;
+ const insp=rels.filter(d=>d.tipo==='inspecao'&&d.nota!=null);
+ const notaMed=insp.length?insp.reduce((s,d)=>s+d.nota,0)/insp.length:null;
+ const metaNota=+localStorage.getItem('metaNota')||90;
+ const acoes=insp.flatMap(d=>(d.acoes||[]).map(a=>({...a,doc:d})));const abertas=acoes.filter(a=>!/conclu|fechad|cancel/i.test(a.status));
+ const wtgs=new Set(rels.map(d=>d.wtg).filter(Boolean)),parques=new Set(rels.map(d=>d.parque).filter(Boolean));
+ const rdo=rels.filter(d=>d.tipo==='rdo');const hT=rdo.reduce((s,d)=>s+(d.horasTrab||0),0),hS=rdo.reduce((s,d)=>s+(d.horasStandby||0),0);
+ const nOm=rels.filter(d=>d.tipo==='om').length;
+ $('cardsGeral').innerHTML=
+  card('Relatórios no ano',noAno,`${insp.length} inspeções · ${nOm} OMs · ${rdo.length} RDOs`)+
+  card('Aderência à meta',fmtN(ader,0)+'%',`${noAno} de ${plan} planejados até ${MESES[ate-1]}`,ader>=100?'ok':ader>=85?'al':'rd')+
+  card('Nota média de qualidade',notaMed==null?'–':fmtN(notaMed,1)+'%',`${insp.length} inspeções · mínimo ${metaNota}%`,notaMed==null?'':notaMed>=metaNota?'ok':'al')+
+  card('Ações abertas',abertas.length,`${acoes.length} ${acoes.length===1?'ação registrada':'ações registradas'}`,abertas.length?'al':'ok')+
+  card('Aerogeradores visitados',wtgs.size,`em ${parques.size} parques`)+
+  card('Dias de MCE (RDO)',rdo.length,`${fmtH(hT)} de trabalho · ${fmtH(hS)} parado`)+
+  card('Meses com relatório',`${mesesCom}/${ate}`,'meses com pelo menos 1 relatório',mesesCom>=ate?'ok':'al')+
+  card(`Em ${MESES[ate-1]}`,tot[ate-1],`meta do mês: ${meta}`,tot[ate-1]>=meta?'ok':'al');
  $('metaInfo').textContent=`(planejado no ano: ${meta*12})`;
- desenharCurva(porMes,meta,ate);
- // por mês
- const mx=Math.max(1,...porMes);
- $('porMes').innerHTML=porMes.map((v,i)=>`<li data-m="${i+1}"><div style="flex:1;min-width:0"><div class="nm">${MESES[i]}</div><div class="barra"><b style="width:${v/mx*100}%"></b></div></div><span class="qt">${v}</span></li>`).join('');
- $('porMes').querySelectorAll('li').forEach(li=>li.onclick=()=>{limparFiltros();$('fMes').value=li.dataset.m;filtrar();abrirAba('relatorios')});
- // principais
- const cont={};rel.forEach(d=>{if(d.cod)cont[d.cod]=(cont[d.cod]||0)+1});
- const top=Object.entries(cont).sort((a,b)=>b[1]-a[1]).slice(0,10);const tm=top.length?top[0][1]:1;
- $('principais').innerHTML=top.length?top.map(([c,v])=>`<li data-c="${esc(c)}"><div style="flex:1;min-width:0"><div class="nm">${esc(c)}</div><div class="barra"><b style="width:${v/tm*100}%"></b></div></div><span class="qt">${v}</span></li>`).join(''):'<li style="cursor:default;color:var(--cinza)">Os nomes dos arquivos não começam com um código (ex.: “AB05-03 - …”).</li>';
- $('principais').querySelectorAll('li[data-c]').forEach(li=>li.onclick=()=>{limparFiltros();$('busca').value=li.dataset.c;filtrar();abrirAba('relatorios')});
- // últimos
- const ul=[...docs].sort((a,b)=>b.data-a.data).slice(0,8);
- $('ultimos').innerHTML=ul.map(d=>`<li data-k="${docs.indexOf(d)}"><span class="nm" title="${esc(d.nome)}">${esc(d.nome)}</span><span class="cont" style="flex:none">${d.data.toLocaleDateString('pt-BR')}</span></li>`).join('');
- $('ultimos').querySelectorAll('li').forEach(li=>li.onclick=()=>{limparFiltros();filtrar();abrirDoc(docs[+li.dataset.k]);abrirAba('relatorios')});
+ desenharCurva(tot,meta,ate);
+ // colunas por mês empilhadas
+ desenharColunas($('colMes'),MESES.map((n,i)=>({rot:n.slice(0,3),partes:CATS.map(c=>({v:porMes[i][c],c:COR[c],t:`${n} · ${c}: ${porMes[i][c]}`})),tot:tot[i],clique:()=>irPara({fMes:i+1})})));
+ $('legTipo').innerHTML=CATS.map(c=>`<span><i style="background:${COR[c]}"></i>${c}</span>`).join('');
+ const porCat=CATS.map(c=>({n:c,v:rels.filter(d=>d.categoria===c).length,c:COR[c]})).filter(x=>x.v);
+ lista($('porTipo'),porCat,null,it=>irPara({fCat:it.n}));
+ const pq={};rels.forEach(d=>{if(d.parque)pq[d.parque]=(pq[d.parque]||0)+1});
+ lista($('porParque'),Object.entries(pq).sort((a,b)=>a[0].localeCompare(b[0],'pt',{numeric:true})).map(([n,v])=>({n,v})),null,it=>irPara({fParque:it.n}));
+ const wc={};rels.forEach(d=>{if(d.wtg){wc[d.wtg]=wc[d.wtg]||{n:d.wtg,v:0,dias:new Set(),s:d.parque};wc[d.wtg].v++}});
+ lista($('topWtg'),Object.values(wc).sort((a,b)=>b.v-a.v||a.n.localeCompare(b.n)).slice(0,10).map(x=>({n:x.n,s:x.s,v:x.v})),null,it=>irPara({busca:it.n}));
+ lista($('topItensG'),itensReprovados().slice(0,6),insp.length||1,it=>irPara({busca:it.n}));
+ const ul=[...rels].sort((a,b)=>b.data-a.data).slice(0,8);
+ $('ultimos').innerHTML=ul.map(d=>`<li data-k="${docs.indexOf(d)}"><span class="nm" title="${esc(d.nome)}"><span class="tag" style="background:${COR[d.categoria]}">${d.categoria}</span> ${esc(d.wtg||'')} ${esc(d.assunto||'')}</span><span class="sb" style="flex:none">${fmtD(d.data)}</span></li>`).join('');
+ ligarAbrir($('ultimos'));
 }
+function ligarAbrir(el){el.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>verDoc(docs[+x.dataset.k]))}
+function verDoc(d){limparFiltros();filtrar();abrirAba('relatorios');abrirDoc(d)}
 $('meta').oninput=()=>{const v=+$('meta').value;if(v>0){localStorage.setItem('metaMensal',v);desenharGeral()}};
+$('metaNota').oninput=()=>{const v=+$('metaNota').value;if(v>0&&v<=100){localStorage.setItem('metaNota',v);desenharGeral();desenharQualidade()}};
+
 function desenharCurva(porMes,meta,ate){
- const W=760,H=300,L=44,R=14,T=14,B=34,w=W-L-R,h=H-T-B;
- const real=[];let s=0;porMes.forEach((v,i)=>{s+=v;real.push(s)});
+ const W=760,H=290,L=40,R=16,T=18,B=30,w=W-L-R,h=H-T-B;
+ const real=[];let s=0;porMes.forEach(v=>{s+=v;real.push(s)});
  const plan=MESES.map((_,i)=>meta*(i+1));
- const max=Math.max(plan[11],real[11],1)*1.08,bmax=Math.max(...porMes,1);
+ const max=Math.max(plan[11],real[11],1)*1.08;
  const x=i=>L+w*(i+.5)/12,y=v=>T+h-v/max*h;
- const passo=Math.pow(10,Math.floor(Math.log10(max)));const st=max/passo>5?passo:max/passo>2?passo/2:passo/5;
+ const pas=Math.pow(10,Math.floor(Math.log10(max)));const st=max/pas>5?pas:max/pas>2?pas/2:pas/5;
  let g='';for(let v=0;v<=max;v+=st)g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#e8eef1"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="#5d7380">${Math.round(v)}</text>`;
- const bw=w/12*.55;
- const barras=porMes.map((v,i)=>`<rect x="${x(i)-bw/2}" y="${T+h-v/bmax*h*.35}" width="${bw}" height="${v/bmax*h*.35}" fill="#cfe3ec" rx="2"><title>${MESES[i]}: ${v} no mês</title></rect>`).join('');
  const pl=plan.map((v,i)=>`${x(i)},${y(v)}`).join(' ');
  const rl=real.slice(0,ate).map((v,i)=>`${x(i)},${y(v)}`).join(' ');
- const pts=real.slice(0,ate).map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="#0a6c96"><title>${MESES[i]}: ${v} acumulado (planejado ${plan[i]})</title></circle>`).join('');
- const rot=MESES.map((n,i)=>`<text x="${x(i)}" y="${H-12}" text-anchor="middle" font-size="11" fill="#5d7380">${n.slice(0,3)}</text>`).join('');
- const ultimo=ate-1;
- $('curva').innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Curva S">${g}${barras}
- <polyline points="${pl}" fill="none" stroke="#9fb4bf" stroke-width="2.5" stroke-dasharray="6 5"/>
- <polyline points="${rl}" fill="none" stroke="#0a6c96" stroke-width="3"/>${pts}
- <text x="${x(ultimo)}" y="${y(real[ultimo])-10}" text-anchor="middle" font-size="12" font-weight="700" fill="#004a6b">${real[ultimo]}</text>${rot}</svg>`;
+ const pts=real.slice(0,ate).map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="5" fill="#004a6b" stroke="#fff" stroke-width="2"><title>${MESES[i]}: ${v} realizados (planejado ${plan[i]}) · ${porMes[i]} no mês</title></circle>`).join('');
+ const rot=MESES.map((n,i)=>`<text x="${x(i)}" y="${H-10}" text-anchor="middle" font-size="11" fill="#5d7380">${n.slice(0,3)}</text>`).join('');
+ const u=ate-1;
+ $('curva').innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Curva S">${g}
+ <polyline points="${pl}" fill="none" stroke="#9fb4bf" stroke-width="2" stroke-dasharray="6 5"/>
+ <text x="${x(11)}" y="${y(plan[11])+18}" text-anchor="end" font-size="11" fill="#5d7380">${plan[11]} planejado</text>
+ <polyline points="${rl}" fill="none" stroke="#004a6b" stroke-width="2.5"/>${pts}
+ <text x="${x(u)}" y="${y(real[u])-11}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#004a6b">${real[u]}</text>${rot}</svg>`;
+}
+// colunas (empilhadas) genéricas: itens [{rot, partes:[{v,c,t}], tot, clique}]
+function desenharColunas(el,itens,opc={}){
+ const W=opc.W||760,H=opc.H||240,L=34,R=10,T=16,B=opc.B||30,w=W-L-R,h=H-T-B;
+ const max=(opc.max||Math.max(1,...itens.map(i=>i.tot)))*(opc.max?1:1.12);
+ const n=itens.length,bw=Math.min(46,w/n*.62),x=i=>L+w*(i+.5)/n,y=v=>T+h-v/max*h;
+ const pas=Math.pow(10,Math.floor(Math.log10(max)));const st=opc.passo||(max/pas>5?pas:max/pas>2?pas/2:pas/5);
+ let g='';for(let v=0;v<=max+1e-9;v+=st)g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#e8eef1"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="#5d7380">${fmtN(v,0)}${opc.suf||''}</text>`;
+ let barras='';
+ itens.forEach((it,i)=>{let base=0;const segs=it.partes.filter(p=>p.v>0);
+  segs.forEach((p,k)=>{const y1=y(base+p.v),y0=y(base);const topo=k===segs.length-1;const hh=Math.max(0,y0-y1-(topo?0:2));
+   barras+=topo?`<path d="M${x(i)-bw/2},${y0} v${-(hh-4)} q0,-4 4,-4 h${bw-8} q4,0 4,4 v${hh-4} z" fill="${p.c}"><title>${esc(p.t)}</title></path>`:`<rect x="${x(i)-bw/2}" y="${y0-hh}" width="${bw}" height="${hh}" fill="${p.c}"><title>${esc(p.t)}</title></rect>`;
+   base+=p.v});
+  if(it.tot&&opc.rotulo!==false)barras+=`<text x="${x(i)}" y="${y(it.tot)-5}" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0c2a38">${opc.fmt?opc.fmt(it.tot):it.tot}</text>`;
+  barras+=`<rect x="${x(i)-w/n/2}" y="${T}" width="${w/n}" height="${h}" fill="transparent" data-i="${i}" style="cursor:${it.clique?'pointer':'default'}"><title>${esc(it.dica||it.partes.map(p=>p.t).join('\n'))}</title></rect>`;
+ });
+ const rot=itens.map((it,i)=>(n<=16||i%Math.ceil(n/16)===0)?`<text x="${x(i)}" y="${H-B+16}" text-anchor="middle" font-size="11" fill="#5d7380">${esc(it.rot)}</text>`:'').join('');
+ const ref=opc.ref!=null?`<line x1="${L}" x2="${W-R}" y1="${y(opc.ref)}" y2="${y(opc.ref)}" stroke="var(--verm)" stroke-width="1.5" stroke-dasharray="5 4"/>`:'';
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%">${g}${barras}${ref}${rot}</svg>`;
+ el.querySelectorAll('rect[data-i]').forEach(r=>{const it=itens[+r.dataset.i];if(it.clique)r.onclick=it.clique});
 }
 
-// ---------- lista de relatórios
-function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
-function limparFiltros(){$('busca').value='';$('fMes').value='';$('fCat').value=''}
-['busca','fMes','fCat'].forEach(id=>$(id).addEventListener('input',filtrar));
+// ---------- qualidade
+function itensReprovados(){
+ const c={};rels.filter(d=>d.tipo==='inspecao').forEach(d=>(d.itensNao||[]).forEach(i=>{const k=i.item.replace(/\s+/g,' ');c[k]=c[k]||{n:k,v:0,s:i.secao,docs:[]};c[k].v++;c[k].docs.push(d)}));
+ return Object.values(c).sort((a,b)=>b.v-a.v||a.n.localeCompare(b.n));
+}
+function nomeSecao(s){return s.replace(/\s+/g,' ').replace(/Plataformadoyawdeck/i,'Plataforma do yaw deck').trim()}
+function desenharQualidade(){
+ const metaNota=+localStorage.getItem('metaNota')||90;$('metaNota').value=metaNota;
+ const insp=rels.filter(d=>d.tipo==='inspecao'&&d.nota!=null).sort((a,b)=>a.data-b.data);
+ const notas=insp.map(d=>d.nota);
+ const med=notas.length?notas.reduce((a,b)=>a+b,0)/notas.length:null;
+ const min=insp.reduce((m,d)=>!m||d.nota<m.nota?d:m,null),max=insp.reduce((m,d)=>!m||d.nota>m.nota?d:m,null);
+ const abaixo=insp.filter(d=>d.nota<metaNota).length;
+ const acoes=insp.flatMap(d=>(d.acoes||[]).map(a=>({...a,doc:d})));const abertas=acoes.filter(a=>!/conclu|fechad|cancel/i.test(a.status));
+ const sinal=insp.reduce((s,d)=>s+(d.sinalizados||0),0);
+ const reprov=insp.reduce((s,d)=>s+(d.itensNao||[]).length,0);
+ $('cardsQual').innerHTML=
+  card('Inspeções de qualidade',insp.length,'relatórios do SafetyCulture')+
+  card('Nota média',med==null?'–':fmtN(med,1)+'%',`mínimo esperado ${metaNota}%`,med==null?'':med>=metaNota?'ok':'al')+
+  card('Menor nota',min?fmtN(min.nota,1)+'%':'–',min?`${min.wtg||''} · ${fmtD(min.data)}`:'',min&&min.nota<metaNota?'rd':'')+
+  card('Maior nota',max?fmtN(max.nota,1)+'%':'–',max?`${max.wtg||''} · ${fmtD(max.data)}`:'','ok')+
+  card('Abaixo do mínimo',abaixo,`de ${insp.length} inspeções`,abaixo?'al':'ok')+
+  card('Itens reprovados',reprov,insp.length?`média de ${fmtN(reprov/insp.length,1)} por inspeção`:'')+
+  card('Ações abertas',abertas.length,`${acoes.length} ${acoes.length===1?'ação':'ações'} no total`,abertas.length?'al':'ok')+
+  card('Elementos sinalizados',sinal,'marcados para atenção',sinal?'al':'ok');
+ desenharColunas($('colNotas'),insp.map(d=>({rot:d.wtg||fmtD(d.data).slice(0,5),tot:d.nota,partes:[{v:d.nota,c:d.nota>=metaNota?'var(--verde)':'var(--laranja)',t:''}],
+  dica:`${d.wtg||''} · ${fmtD(d.data)}\nNota ${fmtN(d.nota,1)}% (${d.pontos}/${d.pontosMax})\n${(d.itensNao||[]).length} itens reprovados`,clique:()=>verDoc(d)})),
+  {max:100,passo:20,suf:'%',ref:metaNota,fmt:v=>fmtN(v,0),B:30});
+ if(!insp.length)$('colNotas').innerHTML='<p class="nota">Nenhuma inspeção de qualidade lida ainda.</p>';
+ // por seção
+ const sec={};insp.forEach(d=>(d.secoes||[]).forEach(s=>{const k=(s.nivel===1?'':'↳ ')+nomeSecao(s.nome);const pai=s.nivel===1?k:null;
+  sec[s.id.split('.')[0]+'|'+(s.nivel===1?'':s.id.split('.')[1]+'|')+nomeSecao(s.nome)]??=null;}));
+ // agrupa pelo nome (os números das seções mudam entre checklists)
+ const g={};insp.forEach(d=>{let pai='';(d.secoes||[]).forEach(s=>{const nm=nomeSecao(s.nome);if(s.nivel===1)pai=nm;const k=s.nivel===1?nm:pai+' › '+nm;g[k]=g[k]||{n:k,niv:s.nivel,pai,ok:0,max:0,q:0};g[k].ok+=s.ok;g[k].max+=s.max;g[k].q++})});
+ const ordem=['EHS','DTA','Torre','Torque','Nacelle','Hub','Pás','Encerramento'];
+ const pais=Object.values(g).filter(x=>x.niv===1&&!/encerramento|a[cç][oõ]es|elementos/i.test(x.n)).sort((a,b)=>(ordem.indexOf(a.n)+99)%99-(ordem.indexOf(b.n)+99)%99);
+ const linhas=[];pais.forEach(p=>{linhas.push(p);Object.values(g).filter(x=>x.niv===2&&x.pai===p.n).forEach(f=>linhas.push(f))});
+ const corPct=v=>v>=metaNota?'var(--verde)':v>=metaNota-15?'var(--laranja)':'var(--verm)';
+ lista($('porSecao'),linhas.map(x=>{const v=x.max?x.ok/x.max*100:0;return{n:x.niv===1?x.n:'   ↳ '+x.n.split(' › ')[1],v,r:fmtN(v,0)+'%',c:corPct(v)}}),100);
+ $('porSecao').querySelectorAll('li').forEach((li,i)=>{if(linhas[i]&&linhas[i].niv===2){li.style.paddingLeft='18px';li.querySelector('.nm').style.fontSize='13px'}else li.querySelector('.nm')&&(li.querySelector('.nm').style.fontWeight='600')});
+ lista($('topItens'),itensReprovados().slice(0,12).map(x=>({...x,s:x.s?'· '+nomeSecao(x.s):'',r:`${x.v} de ${insp.length}`})),insp.length||1,it=>irPara({busca:it.n}));
+ // ações
+ const hoje=new Date();
+ $('tabAcoes').innerHTML=abertas.length?`<tr><th>Aerog.</th><th>Item</th><th>Prazo</th><th class="esc">Prior.</th></tr>`+abertas.sort((a,b)=>(a.prazo||0)-(b.prazo||0)).map(a=>{const venc=a.prazo&&new Date(a.prazo)<hoje;
+  return `<tr data-k="${docs.indexOf(a.doc)}"><td><b>${esc(a.doc.wtg||'')}</b><div class="sb">${fmtD(a.doc.data)}</div></td><td>${esc(a.item||'')}<div class="sb">${esc(a.descricao||'')}</div></td><td><span class="pill ${venc?'rd':'al'}">${a.prazo?fmtD(new Date(a.prazo)):'–'}</span>${venc?'<div class="sb">vencida</div>':''}</td><td class="esc">${esc(a.prioridade||'')}</td></tr>`}).join(''):'<tr><td class="sb">Nenhuma ação aberta.</td></tr>';
+ ligarAbrir($('tabAcoes'));
+ $('tabInsp').innerHTML=`<tr><th>Data</th><th>Aerog.</th><th class="esc">Parque</th><th>Nota</th><th>Reprov.</th><th class="esc">Ações</th><th class="esc">Empresa</th><th class="esc">OM</th></tr>`+[...insp].reverse().map(d=>`<tr data-k="${docs.indexOf(d)}"><td>${fmtD(d.data)}</td><td><b>${esc(d.wtg||'–')}</b></td><td class="esc">${esc(d.parque||'')}</td><td><span class="pill ${d.nota>=metaNota?'ok':'al'}">${fmtN(d.nota,1)}%</span></td><td>${(d.itensNao||[]).length}</td><td class="esc">${d.nAcoes||0}</td><td class="esc">${esc(d.empresa||'')}</td><td class="esc">${esc(d.om||'')}</td></tr>`).join('');
+ ligarAbrir($('tabInsp'));
+ const bl=rels.filter(d=>d.tipo==='blade').sort((a,b)=>b.data-a.data);
+ $('caixaBlade').hidden=!bl.length;
+ $('tabBlade').innerHTML=`<tr><th>Data</th><th>Aerog.</th><th>Pá</th><th>Nota</th><th class="esc">Dano</th><th class="esc">Empresa</th><th class="esc">OM</th></tr>`+bl.map(d=>`<tr data-k="${docs.indexOf(d)}"><td>${fmtD(d.data)}${d.dataFim&&+d.dataFim!==+d.data?`<div class="sb">até ${fmtD(d.dataFim)}</div>`:''}</td><td><b>${esc(d.wtg||'–')}</b></td><td>${esc(d.pa||'')}</td><td><span class="pill ${d.nota>=metaNota?'ok':'al'}">${fmtN(d.nota,1)}%</span></td><td class="esc">${esc(d.cat||(d.nome.match(/Dano[- ]?\d+/i)||[''])[0])}</td><td class="esc">${esc(d.empresa||'')}</td><td class="esc">${esc(d.om||'')}</td></tr>`).join('');
+ ligarAbrir($('tabBlade'));
+}
+
+// ---------- MCE
+function desenharMce(){
+ const rdo=rels.filter(d=>d.tipo==='rdo').sort((a,b)=>a.data-b.data);
+ const hT=rdo.reduce((s,d)=>s+(d.horasTrab||0),0),hS=rdo.reduce((s,d)=>s+(d.horasStandby||0),0);
+ const camp={};rdo.forEach(d=>{const k=(d.om||'?')+'|'+(d.componente||'');camp[k]=camp[k]||{om:d.om,comp:d.componente,wtg:d.wtg,parque:d.parque,empresa:d.empresa,dias:[]};camp[k].dias.push(d);if(d.wtg&&d.wtg!==camp[k].wtg&&!/mobiliza/i.test(d.nome))camp[k].wtg=d.wtg});
+ const cs=Object.values(camp);
+ const comps=new Set(cs.map(c=>c.comp).filter(Boolean));
+ $('cardsMce').innerHTML=
+  card('Dias de RDO',rdo.length,`${cs.length} ordens de serviço`)+
+  card('Horas de trabalho',fmtH(hT),'somadas nos RDOs')+
+  card('Horas paradas (stand-by)',fmtH(hS),hT+hS?`${fmtN(hS/(hT+hS)*100,0)}% do tempo apontado`:'',hS?'al':'ok')+
+  card('Componentes trocados',comps.size,[...comps].join(' · ')||'–');
+ desenharColunas($('colMce'),rdo.map(d=>({rot:fmtD(d.data).slice(0,5),tot:(d.horasTrab||0)+(d.horasStandby||0),partes:[{v:d.horasTrab||0,c:'var(--c1)',t:`Trabalho: ${fmtH(d.horasTrab||0)}`},{v:d.horasStandby||0,c:'var(--c4)',t:`Parado: ${fmtH(d.horasStandby||0)}`}],
+  dica:`${fmtD(d.data)} · ${d.wtg||''} · ${d.componente||''}\nTrabalho: ${fmtH(d.horasTrab||0)}\nParado: ${fmtH(d.horasStandby||0)}`,clique:()=>verDoc(d)})),{fmt:v=>fmtN(v,0),rotulo:rdo.length<=24});
+ if(!rdo.length)$('colMce').innerHTML='<p class="nota">Nenhum RDO de MCE lido ainda.</p>';
+ const mot={};rdo.forEach(d=>(d.standby||[]).forEach(s=>{const k=(s.motivo||'Sem motivo').trim();mot[k]=(mot[k]||0)+s.horas}));
+ lista($('motivos'),Object.entries(mot).sort((a,b)=>b[1]-a[1]).map(([n,v])=>({n,v,r:fmtH(v),c:'var(--c4)'})));
+ $('campanhas').innerHTML=cs.length?cs.map(c=>{const t=c.dias.reduce((s,d)=>s+(d.horasTrab||0),0),s=c.dias.reduce((s,d)=>s+(d.horasStandby||0),0);
+  return `<div class="camp"><h4>${esc(c.comp||'Componente')} · ${esc(c.wtg||'')} <span class="sb">${esc(c.parque||'')}</span></h4>
+  <div class="kv"><span>OS <b>${esc(c.om||'–')}</b></span><span>De <b>${fmtD(c.dias[0].data)}</b> a <b>${fmtD(c.dias.at(-1).data)}</b></span><span><b>${c.dias.length}</b> RDOs</span><span>Trabalho <b>${fmtH(t)}</b></span><span>Parado <b>${fmtH(s)}</b></span><span>Equipe <b>${esc(c.empresa||'–')}</b></span></div>
+  <ul class="lista" style="margin-top:6px">${c.dias.map(d=>`<li data-k="${docs.indexOf(d)}"><span class="nm">${fmtD(d.data)} · ${esc((d.atividades||[]).join(' / ')||d.assunto||'')}</span><span class="sb" style="flex:none">${fmtH(d.horasTrab||0)}${d.horasStandby?` · <span style="color:var(--laranja)">${fmtH(d.horasStandby)} parado</span>`:''}</span></li>`).join('')}</ul></div>`}).join(''):'<p class="nota">Nenhum RDO de MCE lido ainda.</p>';
+ ligarAbrir($('campanhas'));
+}
+
+// ---------- lista de relatórios e visor
+function preencherFiltros(){
+ const fm=$('fMes');fm.length=1;MESES.forEach((n,i)=>fm.add(new Option(n,i+1)));
+ ajustarCats();const fc=$('fCat');fc.length=1;CATS.forEach(c=>fc.add(new Option(c,c)));fc.add(new Option('OMs anexas','anexo'));
+}
+function limparFiltros(){$('busca').value='';$('fMes').value='';$('fCat').value='';$('fParque').value=''}
+['busca','fMes','fCat','fParque'].forEach(id=>$(id).addEventListener('input',filtrar));
+function textoBusca(d){return d._tb||(d.lido?(d._tb=sem([d.nome,d.wtg,d.parque,d.om&&'om '+d.om,d.om,d.assunto,d.categoria,d.empresa,d.colaboradores,d.componente,d.descricao,d.servico,d.tipoServico,(d.itensNao||[]).map(i=>i.item).join(' '),(d.acoes||[]).map(a=>a.item+' '+a.descricao).join(' '),d.texto].join(' '))):sem(d.nome+' '+d.wtg+' '+d.om))}
 function filtrar(){
- const q=sem($('busca').value.trim()),m=$('fMes').value,c=$('fCat').value;
- filtrados=docs.filter(d=>(!m||d.mes==m)&&(!c||d.cat===c)&&(!q||sem(d.nome+' '+(d.cod||'')+' '+d.path).includes(q)||d.texto.includes(q)));
- $('contagem').textContent=`${filtrados.length} de ${docs.length} arquivos`+(q&&docs.some(d=>d.texto)?' · busca no nome e no conteúdo':'');
- $('listaRel').innerHTML=filtrados.map((d,i)=>`<div class="item${d===docs[atual]?' sel':''}" data-i="${i}"><div class="t">${esc(d.nome)}</div><div class="i"><span class="tag ${d.cat==='desvio'?'d':d.cat==='check'?'c':''}">${CAT_NOME[d.cat]}</span>${d.mes?`<span>${MESES[d.mes-1]}</span>`:''}<span>${d.data.toLocaleDateString('pt-BR')}</span><span>${(d.file.size/1024/1024).toFixed(1).replace('.',',')} MB</span></div></div>`).join('')||'<div class="item" style="cursor:default;color:var(--cinza)">Nada encontrado.</div>';
+ const fc=$('fCat');if(fc.length-2!==CATS.length){const v=fc.value;fc.length=1;CATS.forEach(c=>fc.add(new Option(c,c)));fc.add(new Option('OMs anexas','anexo'));fc.value=v}
+ const fp=$('fParque'),pv=fp.value;const pqs=[...new Set(docs.map(d=>d.parque).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt',{numeric:true}));
+ if(fp.length-1!==pqs.length){fp.length=1;pqs.forEach(p=>fp.add(new Option(p,p)));fp.value=pv}
+ const q=sem($('busca').value.trim()),m=$('fMes').value,c=$('fCat').value,p=$('fParque').value;
+ const termos=q.split(/\s+/).filter(Boolean);
+ filtrados=docs.filter(d=>(c==='anexo'?d.anexo:!d.anexo&&(!c||d.categoria===c))&&(!m||d.mes==m)&&(!p||d.parque===p)&&termos.every(t=>textoBusca(d).includes(t)))
+  .sort((a,b)=>a.data-b.data||a.nome.localeCompare(b.nome));
+ $('contagem').textContent=`${filtrados.length} relatórios`+(q?' · a busca olha o nome e o conteúdo':'');
+ const metaNota=+localStorage.getItem('metaNota')||90;
+ $('listaRel').innerHTML=filtrados.map((d,i)=>`<div class="item${d===atual?' sel':''}" data-i="${i}"><div class="t">${esc(d.wtg?d.wtg+' · ':'')}${esc(d.assunto||d.nome)}</div><div class="i"><span class="tag" style="background:${d.anexo?'#7a8b94':COR[d.categoria]}">${d.anexo?'OM anexa':d.categoria}</span><span>${fmtD(d.data)}</span>${d.tipo?`<span>${TIPO_NOME[d.tipo]}</span>`:''}${d.nota!=null&&(d.tipo==='inspecao'||d.tipo==='blade')?`<span class="pill ${d.nota>=metaNota?'ok':'al'}">${fmtN(d.nota,1)}%</span>`:''}${d.om?`<span>OM ${esc(d.om)}</span>`:''}</div></div>`).join('')||'<div class="item sb" style="cursor:default">Nada encontrado.</div>';
  $('listaRel').querySelectorAll('.item[data-i]').forEach(el=>el.onclick=()=>abrirDoc(filtrados[+el.dataset.i]));
 }
-function abrirDoc(d){
- if(!d)return;atual=docs.indexOf(d);
+function abrirDoc(d,semRolar){
+ if(!d)return;atual=d;
  if(urlAtual)URL.revokeObjectURL(urlAtual);
  urlAtual=URL.createObjectURL(new Blob([d.file],{type:'application/pdf'}));
  $('visor').src=urlAtual;$('visor').hidden=false;$('visorMsg').hidden=true;
- $('visorTitulo').textContent=d.nome;$('visorTitulo').title=d.path;
- $('listaRel').querySelectorAll('.item').forEach(el=>el.classList.toggle('sel',filtrados[+el.dataset.i]===d));
+ $('visorTitulo').textContent=(d.wtg?d.wtg+' · ':'')+(d.assunto||d.nome);$('visorTitulo').title=d.caminho;
+ $('btAnexo').hidden=!d.anexoDoc;$('btAnexo').onclick=()=>abrirDoc(d.anexoDoc);
+ const r=[];const kv=(k,v)=>v!=null&&v!==''&&r.push(`<span>${k}: <b>${esc(v)}</b></span>`);
+ if(d.semTexto)r.push('<span class="full" style="color:var(--laranja)">Este PDF foi salvo como imagem (Microsoft Print to PDF): o painel só leu o nome do arquivo.</span>');
+ if(d.erro)r.push('<span class="full" style="color:var(--verm)">Não foi possível ler este PDF (arquivo vazio ou corrompido).</span>');
+ kv('Data',fmtD(d.data));kv('Tipo',d.anexo?'OM anexa':TIPO_NOME[d.tipo]);kv('Aerogerador',d.wtg);kv('Parque',d.parque);kv('OM',d.om);
+ if(d.tipo==='inspecao'){kv('Nota',`${fmtN(d.nota,2)}% (${d.pontos}/${d.pontosMax})`);kv('Itens reprovados',(d.itensNao||[]).length);kv('Ações',d.nAcoes);kv('Empresa',d.empresa);kv('Equipe',d.colaboradores);
+  if((d.itensNao||[]).length)r.push(`<span class="full">Reprovados: <b>${esc(d.itensNao.map(i=>i.item).join(' · '))}</b></span>`);
+  (d.acoes||[]).forEach(a=>r.push(`<span class="full">Ação (${esc(a.status)}, prazo ${a.prazo?fmtD(new Date(a.prazo)):'–'}): <b>${esc(a.item)}</b> – ${esc(a.descricao)}</span>`))}
+ if(d.tipo==='blade'){kv('Nota',`${fmtN(d.nota,2)}% (${d.pontos}/${d.pontosMax})`);kv('Pá',d.pa);kv('Categoria do dano',d.cat);kv('Modelo',d.modeloPa);kv('Método',d.metodo);kv('Período',d.dataFim?`${fmtD(d.dataConteudo)} a ${fmtD(d.dataFim)}`:null);kv('Empresa',d.empresa);kv('Equipe',d.colaboradores);
+  if((d.itensNao||[]).length)r.push(`<span class="full">Reprovados: <b>${esc(d.itensNao.map(i=>i.item).join(' · '))}</b></span>`)}
+ if(d.tipo==='rdo'){kv('Componente',d.componente);kv('Trabalho',fmtH(d.horasTrab||0));kv('Parado',fmtH(d.horasStandby||0));kv('Técnicos',d.tecnicos);
+  if((d.atividades||[]).length)r.push(`<span class="full">Atividades: <b>${esc(d.atividades.join(' / '))}</b></span>`);
+  (d.standby||[]).forEach(s=>r.push(`<span class="full">Parado ${fmtH(s.horas)}: <b>${esc(s.motivo)}</b></span>`))}
+ if(d.tipo==='om'){kv('Tipo de serviço',d.tipoServico);kv('Natureza',d.natureza);kv('Máquina parada',d.maquinaParada);
+  if(d.descricao)r.push(`<span class="full">Descrição: <b>${esc(d.descricao)}</b></span>`);
+  if(d.servico)r.push(`<span class="full">Serviço executado: <b>${esc(d.servico.slice(0,400))}</b></span>`)}
+ $('resumo').innerHTML=r.join('');$('resumo').hidden=!r.length;
+ $('listaRel').querySelectorAll('.item[data-i]').forEach(el=>el.classList.toggle('sel',filtrados[+el.dataset.i]===d));
  const sel=$('listaRel').querySelector('.item.sel');if(sel)sel.scrollIntoView({block:'nearest'});
- if(matchMedia('(max-width:900px)').matches)document.querySelector('.visor').scrollIntoView({behavior:'smooth'});
+ if(!semRolar&&matchMedia('(max-width:1000px)').matches)setTimeout(()=>document.querySelector('.visor').scrollIntoView({behavior:'smooth'}),50);
 }
-function passo(n){const i=filtrados.indexOf(docs[atual]);const j=i<0?0:i+n;if(j>=0&&j<filtrados.length)abrirDoc(filtrados[j])}
+function passo(n){const i=filtrados.indexOf(atual);const j=i<0?0:i+n;if(j>=0&&j<filtrados.length)abrirDoc(filtrados[j],true)}
 $('btAnt').onclick=()=>passo(-1);$('btProx').onclick=()=>passo(1);
 $('btNova').onclick=()=>{if(urlAtual)window.open(urlAtual,'_blank')};
-document.addEventListener('keydown',e=>{if($('aba-relatorios').classList.contains('ativo')&&e.target.tagName!=='INPUT'&&e.target.tagName!=='SELECT'){if(e.key==='ArrowDown'||e.key==='ArrowRight'){passo(1);e.preventDefault()}if(e.key==='ArrowUp'||e.key==='ArrowLeft'){passo(-1);e.preventDefault()}}});
-
-// ---------- ler o texto dos PDFs (pdf.js, carregado só quando pedir)
-$('btLer').onclick=async()=>{
- const pr=$('progresso');pr.hidden=false;abrirAba('relatorios');
- try{
-  if(!window.pdfjsLib){pr.textContent='Carregando o leitor de PDF…';await new Promise((ok,er)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';s.onload=ok;s.onerror=er;document.head.appendChild(s)});
-   pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'}
- }catch(e){pr.textContent='Não foi possível carregar o leitor de PDF (precisa de internet).';return}
- let n=0;
- for(const d of docs){n++;pr.textContent=`Lendo conteúdo ${n} de ${docs.length}…`;if(d.texto)continue;
-  try{const pdf=await pdfjsLib.getDocument({data:await d.file.arrayBuffer()}).promise;let t='';
-   for(let p=1;p<=pdf.numPages;p++){const c=await(await pdf.getPage(p)).getTextContent();t+=c.items.map(i=>i.str).join(' ')+' '}
-   d.texto=sem(t)||' ';d.paginas=pdf.numPages;pdf.destroy()}catch(e){d.texto=' '}
- }
- pr.textContent=`Pronto: a busca agora procura também dentro dos ${docs.length} PDFs.`;filtrar();
-};
+document.addEventListener('keydown',e=>{if($('aba-relatorios').classList.contains('ativo')&&!/INPUT|SELECT/.test(e.target.tagName)){if(e.key==='ArrowDown'||e.key==='ArrowRight'){passo(1);e.preventDefault()}if(e.key==='ArrowUp'||e.key==='ArrowLeft'){passo(-1);e.preventDefault()}}});
 </script>
 </body>
 </html>
