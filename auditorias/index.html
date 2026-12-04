@@ -70,6 +70,10 @@ svg text{font-family:inherit}
 .tabela td{padding:8px;border-bottom:1px solid var(--fundo);vertical-align:top}
 .tabela tr[data-k]{cursor:pointer}.tabela tr[data-k]:hover td{background:var(--claro)}
 .rolar{overflow-x:auto}
+.rep-dias td,.rep-dias th{white-space:nowrap}.rep-dias td.obs{white-space:normal;min-width:180px;color:var(--cinza);font-size:12.5px}
+.rep-dias tr.t2 td{background:#fff7ec}.turno{display:inline-block;font-size:11px;font-weight:700;border-radius:8px;padding:1px 7px;background:var(--claro);color:var(--azul)}.turno.t2{background:#fde8cc;color:#9F5B09}
+.camp .aviso{font-size:12.5px;color:#9F5B09;margin:6px 0 0}
+
 .pill{display:inline-block;border-radius:10px;padding:1px 9px;font-size:12px;font-weight:600;white-space:nowrap}
 .pill.ok{background:#dcf1e8;color:var(--verde)}.pill.al{background:#fdebd3;color:var(--laranja)}.pill.rd{background:#f7dfe6;color:var(--verm)}.pill.nt{background:var(--claro);color:var(--azul)}
 .tag{border-radius:10px;padding:1px 8px;font-size:11.5px;font-weight:600;color:#fff}
@@ -134,6 +138,7 @@ svg text{font-family:inherit}
  <button data-aba="metas">Metas</button>
  <button data-aba="qualidade">Qualidade</button>
  <button data-aba="mce">MCE</button>
+ <button data-aba="reparo">Reparo de pá</button>
  <button data-aba="relatorios">Relatórios</button>
 </nav>
 <main>
@@ -252,6 +257,34 @@ svg text{font-family:inherit}
    <h3>Grandes componentes (MCE)</h3>
    <p class="nota">Cada bloco junta os RDOs da mesma ordem de serviço. Clique num dia para abrir.</p>
    <div id="campanhas"></div>
+  </div>
+ </section>
+ <section class="aba" id="aba-reparo" hidden>
+  <div class="caixa" id="semReparo" hidden style="margin-bottom:16px"><h3>Sem dados de reparo</h3><p class="nota">Os dias e horas dos reparos vêm das OMs de reparo de pá.</p></div>
+  <div class="cards" id="cardsRep"></div>
+  <div class="grade">
+   <div class="caixa">
+    <h3>Dias por reparo</h3>
+    <p class="nota">Dias de trabalho no reparo (dia com 2 turnos conta 1 dia). Clique para ver o detalhe.</p>
+    <ul class="lista" id="listaDiasRep"></ul>
+   </div>
+   <div class="caixa">
+    <h3>Horas de trabalho por reparo</h3>
+    <p class="nota">Horas da equipe somadas nos dias com horário na OM.</p>
+    <ul class="lista" id="listaHorasRep"></ul>
+    <div class="legenda"><span><i style="background:var(--c1)"></i>Trabalho</span><span><i style="background:var(--c2)"></i>Standby</span></div>
+   </div>
+  </div>
+  <div class="caixa" style="margin-bottom:16px">
+   <h3>Horas por dia de reparo</h3>
+   <p class="nota">Trabalho = saída − entrada − almoço − standby. Passe o mouse ou toque numa barra para ver o dia.</p>
+   <div id="colRep" class="grafRola"></div>
+   <div class="legenda"><span><i style="background:var(--c1)"></i>Trabalho</span><span><i style="background:var(--c2)"></i>Standby</span></div>
+  </div>
+  <div class="caixa">
+   <h3>Reparo a reparo, dia a dia</h3>
+   <p class="nota">Dias com dois turnos aparecem em duas linhas (1º e 2º turno). “–” = a OM não informa.</p>
+   <div id="reparos"></div>
   </div>
  </section>
  <section class="aba" id="aba-relatorios" hidden>
@@ -682,7 +715,7 @@ function atualizar(){
  const copias=docs.filter(d=>d.copia).length,juntas=docs.length-rels.length-copias;
  const lidos=docs.filter(d=>d.lido).length;
  $('subtitulo').textContent=`Pasta: ${nomePasta} · ${conta.length} relatórios${juntas?` (${juntas} OMs do Manusis juntadas ao relatório do SafetyCulture)`:''}${copias?` · ${copias} ${copias===1?'arquivo repetido':'arquivos repetidos'} em 2 pastas contado 1 vez`:''}${nCamp?` · MCE: ${nCamp} ${nCamp===1?'campanha':'campanhas'} (${nRdo} RDOs diários)`:''} · ${ANO}`+(lidos<docs.length?` · lendo ${lidos}/${docs.length}`:'');
- desenharGeral();desenharMetas();desenharQualidade();desenharMce();filtrar();
+ desenharGeral();desenharMetas();desenharQualidade();desenharMce();desenharReparos();filtrar();
 }
 function mesRef(){const h=new Date();return ANO<h.getFullYear()?12:ANO>h.getFullYear()?1:h.getMonth()+1}
 const card=(r,v,d,c='')=>`<div class="card ${c}"><div class="rot">${r}</div><div class="val" title="${esc(v)}">${v}</div><div class="det">${d}</div></div>`;
@@ -912,6 +945,72 @@ function desenharMce(){
  ligarAbrir($('campanhas'));
 }
 
+// ---------- reparo de pá (dias e horas de cada reparo, tirados das OMs)
+let REPAROS=null;
+const hMin=s=>{const m=/^(\d{1,2}):(\d{2})$/.exec(s||'');return m?+m[1]+m[2]/60:null};
+const fmtHM=h=>{if(h==null)return'–';const m=Math.round(h*60);return`${Math.floor(m/60)}h${String(m%60).padStart(2,'0')}`};
+const dataISO=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||'');return m?new Date(+m[1],+m[2]-1,+m[3]):null};
+function calcDia(x){
+ const ini=hMin(x.ini),fim=hMin(x.fim);
+ const sb=(x.sb||[]).reduce((s,[a,b])=>s+Math.max(0,hMin(b)-hMin(a)),0);
+ const campo=ini!=null&&fim!=null?fim-ini:null;
+ const alm=campo==null?null:(x.alm??(campo>6?1:0));
+ const trab=campo==null?null:Math.max(0,campo-alm-sb);
+ return{...x,data:dataISO(x.d),campo,alm,sbH:sb,trab};
+}
+function calcReparo(r){
+ const dias=(r.dias||[]).map(calcDia).sort((a,b)=>a.data-b.data||(a.t||1)-(b.t||1));
+ const datas=[...new Set(dias.map(d=>d.d))];
+ const ini=dataISO(r.inicio)||dias[0]?.data||null,fim=dataISO(r.fimRep)||dias.at(-1)?.data||null;
+ const corridos=ini&&fim?Math.round((fim-ini)/864e5)+1:null;
+ const comH=dias.filter(d=>d.trab!=null);
+ return{...r,dias,ini,fim,corridos,nDias:datas.length||null,
+  turnos2:[...new Set(dias.filter(d=>d.t===2).map(d=>d.d))].length,
+  trab:comH.reduce((s,d)=>s+d.trab,0),sbH:dias.reduce((s,d)=>s+d.sbH,0),diasComH:new Set(comH.map(d=>d.d)).size,
+  semH:dias.filter(d=>d.trab==null).length};
+}
+function nomeRep(r){return`${r.wtg} · ${r.pa||'Pá'}${r.dano?' · '+r.dano:''}`}
+function docDoReparo(r){
+ const oms=String(r.om||'').match(/\d{4,6}/g)||[];
+ let i=docs.findIndex(d=>!d.juntoCom&&d.tipo==='blade'&&oms.includes(String(d.om||'')));
+ if(i<0)i=docs.findIndex(d=>!d.juntoCom&&oms.includes(String(d.om||'')));
+ if(i<0&&r.pa){const n=(r.pa.match(/#(\d+)/)||[])[1];if(n)i=docs.findIndex(d=>d.tipo==='blade'&&d.wtg===r.wtg&&(d.nome||'').includes('#'+n))}
+ if(i<0)i=docs.findIndex(d=>d.tipo==='blade'&&d.wtg===r.wtg);
+ return i;
+}
+function desenharReparos(){
+ const tem=Array.isArray(REPAROS)&&REPAROS.length;
+ $('semReparo').hidden=!!tem;
+ for(const id of['cardsRep','listaDiasRep','listaHorasRep','colRep','reparos'])$(id).innerHTML='';
+ if(!tem)return;
+ const rs=REPAROS.map(calcReparo).filter(r=>!r.ini||r.ini.getFullYear()===ANO).sort((a,b)=>(a.ini||0)-(b.ini||0));
+ const comDias=rs.filter(r=>r.nDias),totDias=comDias.reduce((s,r)=>s+r.nDias,0);
+ const comH=rs.filter(r=>r.diasComH),hT=comH.reduce((s,r)=>s+r.trab,0),dH=comH.reduce((s,r)=>s+r.diasComH,0);
+ const hS=rs.reduce((s,r)=>s+r.sbH,0),t2=rs.reduce((s,r)=>s+r.turnos2,0);
+ $('cardsRep').innerHTML=
+  card('Reparos de pá',rs.length,`${new Set(rs.map(r=>r.wtg)).size} aerogeradores`)+
+  card('Dias de reparo',totDias,comDias.length?`média de ${fmtN(totDias/comDias.length,1)} dias por reparo`:'')+
+  card('Horas de trabalho',fmtHM(hT),dH?`média de ${fmtHM(hT/dH)} por dia · ${dH} dias com horário`:'')+
+  card('Standby',fmtHM(hS),`${t2} ${t2===1?'dia':'dias'} com 2 turnos`,hS?'al':'ok');
+ const ab=r=>{const i=docDoReparo(r);if(i>=0)verDoc(docs[i])};
+ lista($('listaDiasRep'),rs.map(r=>({n:nomeRep(r),s:`${fmtD(r.ini).slice(0,5)} a ${fmtD(r.fim).slice(0,5)}${r.corridos?` · ${r.corridos} dias corridos`:''}`,v:r.nDias||0,r:r.nDias?`${r.nDias} d`:'–',c:'var(--azul)',rep:r})),0,it=>{const el=document.getElementById('rep-'+REPAROS.indexOf(REPAROS.find(x=>nomeRep(x)===nomeRep(it.rep)&&x.om===it.rep.om)));if(el)el.scrollIntoView({behavior:'smooth',block:'start'})});
+ lista($('listaHorasRep'),rs.map(r=>({n:nomeRep(r),s:r.diasComH?`${r.diasComH} de ${r.nDias} dias com horário`:'sem horário na OM',v:r.trab+r.sbH,r:r.diasComH?fmtHM(r.trab):'–',
+  partes:[{v:r.trab,c:'var(--c1)',t:`Trabalho: ${fmtHM(r.trab)}`},{v:r.sbH,c:'var(--c2)',t:`Standby: ${fmtHM(r.sbH)}`}],rep:r})),0,it=>{const el=document.getElementById('rep-'+REPAROS.findIndex(x=>x.om===it.rep.om&&nomeRep(x)===nomeRep(it.rep)));if(el)el.scrollIntoView({behavior:'smooth',block:'start'})});
+ const ds=rs.flatMap(r=>r.dias.filter(d=>d.trab!=null||d.sbH).map(d=>({r,d})));
+ desenharColunas($('colRep'),ds.map(({r,d})=>({rot:fmtD(d.data).slice(0,5),tot:(d.trab||0)+d.sbH,
+  partes:[{v:d.trab||0,c:'var(--c1)',t:`Trabalho: ${fmtHM(d.trab)}`},{v:d.sbH,c:'var(--c2)',t:`Standby: ${fmtHM(d.sbH)}`}],
+  dica:`${fmtD(d.data)}${d.t?` · ${d.t}º turno`:''} · ${r.wtg} ${r.pa||''}\n${d.ini||'–'} às ${d.fim||'–'}\nTrabalho: ${fmtHM(d.trab)}\nStandby: ${fmtHM(d.sbH)}`})),{fmt:v=>fmtN(v,1),rotulo:ds.length<=30});
+ if(!ds.length)$('colRep').innerHTML='<p class="nota">Nenhum dia com horário.</p>';
+ $('reparos').innerHTML=rs.map(r=>{const k=REPAROS.findIndex(x=>x.om===r.om&&nomeRep(x)===nomeRep(r));const tem=docDoReparo(r)>=0;
+  return`<div class="camp" id="rep-${k}"><h4>${esc(r.wtg)} · ${esc(r.pa||'Pá')} <span class="sb">${esc(r.dano||'')}</span></h4>
+  <div class="kv"><span>OM <b>${esc(r.om||'–')}</b></span>${r.empresa?`<span>Empresa <b>${esc(r.empresa)}</b></span>`:''}<span>${esc(r.tipo||'')}</span><span>De <b>${fmtD(r.ini)}</b> a <b>${fmtD(r.fim)}</b></span><span><b>${r.nDias||'–'}</b> dias de trabalho${r.corridos?` (${r.corridos} corridos)`:''}</span><span>Trabalho <b>${r.diasComH?fmtHM(r.trab):'–'}</b></span><span>Standby <b>${fmtHM(r.sbH)}</b></span>${r.diasComH?`<span>Média <b>${fmtHM(r.trab/r.diasComH)}</b>/dia</span>`:''}${tem?`<button class="btn min" data-rep="${k}">Abrir relatório</button>`:''}</div>
+  ${r.nota?`<p class="aviso">${esc(r.nota)}</p>`:''}
+  ${r.dias.length?`<div class="rolar"><table class="tabela rep-dias"><tr><th>Data</th><th>Turno</th><th>Equipe</th><th>Entrada</th><th>Saída</th><th>Em campo</th><th>Almoço</th><th>Standby</th><th>Trabalho</th><th>Observação</th></tr>
+  ${r.dias.map(d=>`<tr class="${d.t===2?'t2':''}"><td>${fmtD(d.data)}</td><td>${d.t?`<span class="turno t${d.t}">${d.t}º turno</span>`:'Único'}</td><td>${esc(d.eq||'–')}</td><td>${esc(d.ini||'–')}</td><td>${esc(d.fim||'–')}</td><td>${fmtHM(d.campo)}</td><td>${d.alm==null?'–':fmtHM(d.alm)}</td><td>${d.sbH?fmtHM(d.sbH):'–'}</td><td><b>${fmtHM(d.trab)}</b></td><td class="obs">${esc(d.obs||'')}</td></tr>`).join('')}
+  ${r.diasComH?`<tr class="tot"><td colspan="5">Total</td><td>${fmtHM(r.dias.reduce((s,d)=>s+(d.campo||0),0))}</td><td>${fmtHM(r.dias.reduce((s,d)=>s+(d.alm||0),0))}</td><td>${fmtHM(r.sbH)}</td><td>${fmtHM(r.trab)}</td><td></td></tr>`:''}</table></div>`:''}</div>`}).join('');
+ $('reparos').querySelectorAll('[data-rep]').forEach(b=>b.onclick=()=>ab(REPAROS[+b.dataset.rep]));
+}
+
 // ---------- lista de relatórios e visor
 function preencherFiltros(){
  const fm=$('fMes');fm.length=1;MESES.forEach((n,i)=>fm.add(new Option(n,i+1)));
@@ -957,7 +1056,7 @@ document.addEventListener('keydown',e=>{if($('aba-relatorios').classList.contain
 // ---------- extras do app do computador (extras.json): metas e PDFs de imagem já lidos por OCR
 let EXTRAS={};
 const extraInfo=o=>{const x={...o};const dt=s=>{const m=s&&String(s).match(/^(\d{4})-(\d{2})-(\d{2})/);return m?new Date(+m[1],+m[2]-1,+m[3]):null};for(const c of['dataNome','dataConteudo','dataFim'])x[c]=dt(x[c]);(x.acoes||[]).forEach(a=>a.prazo=dt(a.prazo));return x};
-(async()=>{try{const r=await fetch('extras.json');if(!r.ok)return;EXTRAS=await r.json();if(EXTRAS.metas&&!METAS_BASE){METAS_BASE=EXTRAS.metas;if(docs.length)atualizar()}}catch(e){}})();
+(async()=>{try{const r=await fetch('extras.json');if(!r.ok)return;EXTRAS=await r.json();let mud=false;if(EXTRAS.metas&&!METAS_BASE){METAS_BASE=EXTRAS.metas;mud=true}if(EXTRAS.reparos&&!REPAROS){REPAROS=EXTRAS.reparos;mud=true}if(mud&&docs.length)atualizar()}catch(e){}})();
 // ---------- modo online: dados já lidos (dados.json) e PDFs junto do painel
 let vezPdf=0,obsPag=null;
 async function mostrarPaginas(d){
@@ -982,7 +1081,7 @@ async function mostrarPaginas(d){
  $('btPasta').hidden=true;$('btReabrir').hidden=true;$('btNova').hidden=true;
  const dt=s=>{if(!s)return null;const m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})/);return m?new Date(+m[1],+m[2]-1,+m[3]):null};
  nomePasta=j.pasta;
- METAS_BASE=j.metas||null;
+ METAS_BASE=j.metas||null;REPAROS=j.reparos||null;
  docs=j.docs.map(x=>{const d={...x};for(const c of['dataNome','dataConteudo','dataFim'])d[c]=dt(d[c]);(d.acoes||[]).forEach(a=>a.prazo=dt(a.prazo));d.mesPasta=mesDaPasta(d.caminho);d.lido=true;d.file=null;
   const w=achaWtg(d.nome);if(w&&!d.wtgNome){d.wtg=w;d.parque=parqueDe(w)}else if(d.wtgNome)d.parque=parqueDe(d.wtg);return d});
  const m=/20\d\d/.exec(nomePasta);const anos={};docs.forEach(d=>{if(d.dataNome){const a=d.dataNome.getFullYear();anos[a]=(anos[a]||0)+1}});
