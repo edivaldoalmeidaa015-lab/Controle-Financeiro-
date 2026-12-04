@@ -502,6 +502,10 @@ function analisarPdf(linhas,caminho,paginas){
  else if(/preventiv|semi ?anual/i.test(nome))d.categoria='Preventiva';
  else if(/preventiv/i.test(d.tipoServico||'')||d.tipo==='inspecao')d.categoria='Preventiva';
  else d.categoria='Outros';
+ // regras do Edivaldo pelo nome do serviço: inspeção de blade é corretiva; BRM, troca de óleo e yaw pucks são preventiva
+ if(!['Reparo de pá','MCE','Treinamento'].includes(d.categoria)){const ns=semAcento(nome).toLowerCase();
+  if(/inspec\S*\s.*\bblade\b/.test(ns))d.categoria='Corretiva';
+  else if(/\bbrm\b|troca de oleo|yaw ?pucks?/.test(ns))d.categoria='Preventiva'}
  if(!d.parque)d.parque=parqueDe(d.wtg);
  if(d.om)d.om=String(+d.om);
  // assunto curto (o que vem depois do código no nome do arquivo)
@@ -521,7 +525,7 @@ const CLARAS=new Set(['var(--c2)','var(--c3)','var(--c4)']);const tagCor=c=>`bac
 function ajustarCats(){const extras=[...new Set(docs.map(d=>d.categoria).filter(c=>c&&!COR[c]))].sort();extras.forEach((c,i)=>COR[c]=COR_EXTRA[Object.keys(COR).length-4]||'#6b6b6b');
  CATS=['Preventiva','Corretiva','MCE',...Object.keys(COR).filter(c=>!['Preventiva','Corretiva','MCE','Outros'].includes(c)),'Outros'].filter(c=>docs.some(d=>d.categoria===c)||['Preventiva','Corretiva','MCE','Outros'].includes(c))}
 const TIPO_NOME={outro:'PDF',inspecao:'Inspeção de qualidade',blade:'Auditoria de reparo de pá',om:'OM (Manusis)',rdo:'RDO de MCE',outro:'PDF'};
-const VERSAO_CACHE='v5';
+const VERSAO_CACHE='v6';
 let docs=[],rels=[],conta=[],filtrados=[],atual=null,urlAtual=null,nomePasta='',ANO=new Date().getFullYear();
 const $=id=>document.getElementById(id);
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
