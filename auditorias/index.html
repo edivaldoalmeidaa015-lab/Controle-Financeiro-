@@ -43,6 +43,11 @@ main{padding:16px;max-width:1500px;margin:0 auto}
 .caixa{background:#fff;border-radius:12px;border:1px solid var(--linha);padding:14px 16px;min-width:0}
 .caixa h3{margin:0 0 4px;font-size:16px;color:var(--titulo)}
 .caixa .nota{font-size:12.5px;color:var(--cinza);margin:0 0 8px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 8px}.seg button{border:1px solid var(--linha);background:#fff;border-radius:16px;padding:5px 12px;font:inherit;font-size:13px;font-weight:600;color:var(--cinza);cursor:pointer}.seg button.ativo{background:var(--azul);border-color:var(--azul);color:#fff}
+.grade-metas input{width:52px;padding:4px;border:1px solid var(--linha);border-radius:6px;font:inherit;font-size:13px;text-align:center}
+.grade-metas td,.grade-metas th{padding:5px 4px;text-align:center}.grade-metas td:first-child,.grade-metas th:first-child{text-align:left}
+.tabela tr[data-m]{cursor:pointer}.tabela tr[data-m]:hover td{background:var(--claro)}
+.tabela tr.tot td{font-weight:700;border-top:2px solid var(--linha)}
 .meta{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--cinza);flex-wrap:wrap;margin-bottom:6px}
 .meta input{width:64px;padding:5px 7px;border:1px solid var(--linha);border-radius:6px;font:inherit}
 svg text{font-family:inherit}
@@ -109,6 +114,7 @@ svg text{font-family:inherit}
  .tabela .esc{display:none}
  .grafRola{overflow-x:auto}
  .grafRola svg{min-width:680px}
+ nav{padding:0 4px}nav button{padding:12px 9px;font-size:14px}
 }
 </style>
 </head>
@@ -124,6 +130,7 @@ svg text{font-family:inherit}
 <div id="barraLeitura" hidden><span id="txtLeitura">Lendo…</span><div class="trilho"><b id="trilho"></b></div></div>
 <nav>
  <button data-aba="geral" class="ativo">Visão geral</button>
+ <button data-aba="metas">Metas</button>
  <button data-aba="qualidade">Qualidade</button>
  <button data-aba="mce">MCE</button>
  <button data-aba="relatorios">Relatórios</button>
@@ -139,10 +146,10 @@ svg text{font-family:inherit}
   <div class="cards" id="cardsGeral"></div>
   <div class="grade">
    <div class="caixa">
-    <h3>Curva S – relatórios acumulados no ano</h3>
-    <div class="meta">Meta por mês: <input type="number" id="meta" min="1" step="1"> relatórios <span id="metaInfo"></span></div>
+    <h3 id="tituloCurva">Curva S – relatórios acumulados no ano</h3>
+    <div class="meta" id="caixaMetaMes">Meta por mês: <input type="number" id="meta" min="1" step="1"> relatórios <span id="metaInfo"></span></div>
     <div id="curva"></div>
-    <div class="legenda"><span><i class="ln" style="background:#6EA3C4"></i>Planejado (acumulado)</span><span><i class="ln" style="background:var(--azul)"></i>Realizado (acumulado)</span></div>
+    <div class="legenda"><span><i class="ln" style="background:#6EA3C4"></i>Planejado (acumulado)</span><span><i class="ln" style="background:var(--azul)"></i>Realizado (acumulado)</span><span id="legMetaAno"><i class="ln" style="background:var(--c2)"></i>Meta do ano</span></div>
    </div>
    <div class="caixa">
     <h3>Relatórios por tipo</h3>
@@ -174,6 +181,30 @@ svg text{font-family:inherit}
     <h3>Últimos relatórios</h3>
     <p class="nota">Clique para abrir.</p>
     <ul class="lista" id="ultimos"></ul>
+   </div>
+  </div>
+ </section>
+ <section class="aba" id="aba-metas" hidden>
+  <div class="caixa" id="semMetas" hidden style="margin-bottom:16px"><h3>Cadastre suas metas</h3><p class="nota">Preencha a quantidade programada por mês em “Metas cadastradas”, lá embaixo.</p></div>
+  <div class="cards" id="cardsMetas"></div>
+  <div class="caixa" style="margin-bottom:16px">
+   <h3>Curva S – previsto x realizado</h3>
+   <div class="seg" id="segMeta"></div>
+   <div id="curvaMeta" class="grafRola"></div>
+   <div class="legenda"><span><i class="ln" style="background:#6EA3C4"></i>Previsto (acumulado)</span><span><i class="ln" style="background:var(--azul)"></i>Realizado (acumulado)</span><span><i class="ln" style="background:var(--c2)"></i>Meta do ano</span></div>
+  </div>
+  <div class="caixa" style="margin-bottom:16px">
+   <h3>Mês a mês – <span id="tituloTabMeta"></span></h3>
+   <p class="nota">Clique num mês para ver os relatórios dele.</p>
+   <div class="rolar"><table class="tabela" id="tabMetas"></table></div>
+  </div>
+  <div class="caixa">
+   <h3>Metas cadastradas</h3>
+   <p class="nota">Corretiva conta também o Reparo de pá. MCE conta por campanha. Treinamento e Outros não entram na meta.</p>
+   <button class="btn min" id="btEditMetas">✏️ Editar metas</button>
+   <div id="editMetas" hidden>
+    <div class="rolar"><table class="tabela grade-metas" id="gradeMetas"></table></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn min" id="btSalvarMetas" style="background:var(--azul);color:#fff">Salvar</button><button class="btn min" id="btCancelMetas">Cancelar</button><button class="btn min" id="btOrigMetas">Voltar às metas da planilha</button></div>
    </div>
   </div>
  </section>
@@ -658,7 +689,7 @@ function atualizar(){
  const copias=docs.filter(d=>d.copia).length,juntas=docs.length-rels.length-copias;
  const lidos=docs.filter(d=>d.lido).length;
  $('subtitulo').textContent=`Pasta: ${nomePasta} · ${conta.length} relatórios${juntas?` (${juntas} OMs do Manusis juntadas ao relatório do SafetyCulture)`:''}${copias?` · ${copias} ${copias===1?'arquivo repetido':'arquivos repetidos'} em 2 pastas contado 1 vez`:''}${nCamp?` · MCE: ${nCamp} ${nCamp===1?'campanha':'campanhas'} (${nRdo} RDOs diários)`:''} · ${ANO}`+(lidos<docs.length?` · lendo ${lidos}/${docs.length}`:'');
- desenharGeral();desenharQualidade();desenharMce();filtrar();
+ desenharGeral();desenharMetas();desenharQualidade();desenharMce();filtrar();
 }
 function mesRef(){const h=new Date();return ANO<h.getFullYear()?12:ANO>h.getFullYear()?1:h.getMonth()+1}
 const card=(r,v,d,c='')=>`<div class="card ${c}"><div class="rot">${r}</div><div class="val" title="${esc(v)}">${v}</div><div class="det">${d}</div></div>`;
@@ -678,6 +709,7 @@ function desenharGeral(){
  const noAno=tot.reduce((a,b)=>a+b,0);
  const mesesCom=tot.slice(0,ate).filter(v=>v>0).length;
  const media=noAno/Math.max(1,ate);
+ const CM=calcMetas();
  let meta=+lsGet('metaMensal');if(!meta)meta=Math.max(1,Math.round(media));
  $('meta').value=meta;
  const plan=meta*ate,ader=plan?noAno/plan*100:0;
@@ -690,15 +722,16 @@ function desenharGeral(){
  const nOm=conta.filter(d=>d.tipo==='om').length,nCamp=conta.filter(d=>d.tipo==='rdo').length;
  $('cardsGeral').innerHTML=
   card('Relatórios no ano',noAno,`${insp.length} inspeções · ${nOm} OMs · ${nCamp} MCE`)+
-  card('Aderência à meta',fmtN(ader,0)+'%',`${noAno} de ${plan} planejados até ${MESES[ate-1]}`,ader>=100?'ok':ader>=85?'al':'rd')+
+  (CM?(()=>{const f=somaAte(CM.feito.Total,ate),a=CM.ano.Total,p=somaAte(CM.prev.Total,ate);return card('Meta do ano',`${f} de ${a}`,`${fmtN(f/a*100,0)}% · Preventiva + Corretiva + MCE`,f>=a?'ok':f>=p?'al':'rd')})():card('Aderência à meta',fmtN(ader,0)+'%',`${noAno} de ${plan} planejados até ${MESES[ate-1]}`,ader>=100?'ok':ader>=85?'al':'rd'))+
   card('Nota média de qualidade',notaMed==null?'–':fmtN(notaMed,1)+'%',`${insp.length} inspeções · mínimo ${metaNota}%`,notaMed==null?'':notaMed>=metaNota?'ok':'al')+
   card('Ações abertas',abertas.length,`${acoes.length} ${acoes.length===1?'ação registrada':'ações registradas'}`,abertas.length?'al':'ok')+
   card('Aerogeradores visitados',wtgs.size,`em ${parques.size} parques`)+
   card('Dias de MCE (RDO)',rdo.length,`${fmtH(hT)} de trabalho · ${fmtH(hS)} parado`)+
   card('Meses com relatório',`${mesesCom}/${ate}`,'meses com pelo menos 1 relatório',mesesCom>=ate?'ok':'al')+
-  card(`Em ${MESES[ate-1]}`,tot[ate-1],`meta do mês: ${meta}`,tot[ate-1]>=meta?'ok':'al');
+  (CM?card(`Em ${MESES[ate-1]}`,CM.feito.Total[ate-1],`previsto no mês: ${CM.prev.Total[ate-1]} · ${tot[ate-1]} relatórios ao todo`,CM.feito.Total[ate-1]>=CM.prev.Total[ate-1]?'ok':'al'):card(`Em ${MESES[ate-1]}`,tot[ate-1],`meta do mês: ${meta}`,tot[ate-1]>=meta?'ok':'al'));
  $('metaInfo').textContent=`(planejado no ano: ${meta*12})`;
- desenharCurva(tot,meta,ate);
+ $('caixaMetaMes').hidden=!!CM;$('legMetaAno').hidden=!CM;$('tituloCurva').textContent=CM?'Curva S – meta do ano (Preventiva + Corretiva + MCE)':'Curva S – relatórios acumulados no ano';
+ if(CM)desenharCurvaMeta($('curva'),CM.prev.Total,CM.feito.Total,CM.ano.Total,ate);else desenharCurva(tot,meta,ate);
  // colunas por mês empilhadas
  desenharColunas($('colMes'),MESES.map((n,i)=>({rot:n.slice(0,3),partes:CATS.map(c=>({v:porMes[i][c],c:COR[c],t:`${n} · ${c}: ${porMes[i][c]}`})),tot:tot[i],clique:()=>irPara({fMes:i+1})})));
  $('legTipo').innerHTML=CATS.map(c=>`<span><i style="background:${COR[c]}"></i>${c}</span>`).join('');
@@ -756,6 +789,71 @@ function desenharColunas(el,itens,opc={}){
  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%">${g}${barras}${ref}${rot}</svg>`;
  el.querySelectorAll('rect[data-i]').forEach(r=>{const it=itens[+r.dataset.i];if(it.clique)r.onclick=it.clique});
 }
+
+// ---------- metas (previsto x realizado)
+const TIPOS_META=['Preventiva','Corretiva','MCE'];
+let METAS_BASE=null,tipoMetaSel='Total';
+const lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};
+function metas(){const s=lsGet('metas'+ANO);if(s){try{return JSON.parse(s)}catch(e){}}return METAS_BASE&&(!METAS_BASE.ano||METAS_BASE.ano===ANO)?METAS_BASE:null}
+// Corretiva inclui o Reparo de pá; MCE conta por campanha (conta já tem 1 por campanha)
+const grupoMeta=d=>d.categoria==='Preventiva'?'Preventiva':(d.categoria==='Corretiva'||d.categoria==='Reparo de pá')?'Corretiva':d.categoria==='MCE'?'MCE':null;
+function calcMetas(){
+ const M=metas();if(!M)return null;
+ const prev={},feito={},ano={};
+ TIPOS_META.forEach(t=>{prev[t]=MESES.map((_,i)=>+((M.mensal||{})[t]||[])[i]||0);feito[t]=Array(12).fill(0);ano[t]=+(M.anual||{})[t]||prev[t].reduce((a,b)=>a+b,0)});
+ conta.forEach(d=>{const g=grupoMeta(d);if(g&&d.mes)feito[g][d.mes-1]++});
+ prev.Total=MESES.map((_,i)=>TIPOS_META.reduce((s,t)=>s+prev[t][i],0));feito.Total=MESES.map((_,i)=>TIPOS_META.reduce((s,t)=>s+feito[t][i],0));
+ ano.Total=TIPOS_META.reduce((s,t)=>s+ano[t],0);
+ return {prev,feito,ano}}
+const somaAte=(a,n)=>a.slice(0,n).reduce((x,y)=>x+y,0);
+function desenharMetas(){
+ const C=calcMetas(),ate=mesRef();
+ $('semMetas').hidden=!!C;
+ if(!C){$('cardsMetas').innerHTML='';$('curvaMeta').innerHTML='';$('tabMetas').innerHTML='';$('segMeta').innerHTML='';$('tituloTabMeta').textContent='';abrirEdicaoMetas();return}
+ const NOMES={Total:'Total',Preventiva:'Preventiva',Corretiva:'Corretiva + pá',MCE:'MCE (campanhas)'};
+ $('cardsMetas').innerHTML=['Total',...TIPOS_META].map(t=>{const f=somaAte(C.feito[t],ate),p=somaAte(C.prev[t],ate),a=C.ano[t];
+  const st=f>=a?'✅ meta do ano batida':f>=p?`no previsto até ${MESES[ate-1].slice(0,3)} · ${a-f===1?"falta":"faltam"} ${a-f} para a meta do ano`:`atrasado ${p-f} (previsto ${p} até ${MESES[ate-1].slice(0,3)})`;
+  return card(NOMES[t],`${f} de ${a}`,`${a?fmtN(f/a*100,0):0}% da meta do ano · ${st}`,f>=a?'ok':f>=p?'al':'rd')}).join('');
+ $('segMeta').innerHTML=['Total',...TIPOS_META].map(t=>`<button data-t="${t}" class="${t===tipoMetaSel?'ativo':''}">${NOMES[t]}</button>`).join('');
+ $('segMeta').querySelectorAll('button').forEach(b=>b.onclick=()=>{tipoMetaSel=b.dataset.t;desenharMetas()});
+ const t=tipoMetaSel,pv=C.prev[t],ft=C.feito[t];
+ desenharCurvaMeta($('curvaMeta'),pv,ft,C.ano[t],ate);
+ $('tituloTabMeta').textContent=NOMES[t];
+ let ap=0,af=0;
+ $('tabMetas').innerHTML=`<tr><th>Mês</th><th>Previsto</th><th>Feito</th><th class="esc">Acum. previsto</th><th class="esc">Acum. feito</th><th>Situação</th></tr>`+MESES.map((n,i)=>{ap+=pv[i];af+=ft[i];
+  const fut=i>=ate;const pill=fut?'<span class="sb">–</span>':af>=ap?`<span class="pill ok">${ap?fmtN(af/ap*100,0)+'%':'ok'}</span>`:`<span class="pill rd">${fmtN(af/ap*100,0)}% · faltam ${ap-af}</span>`;
+  return `<tr data-m="${i+1}"><td>${n}</td><td>${pv[i]}</td><td><b>${fut?'–':ft[i]}</b></td><td class="esc">${ap}</td><td class="esc">${fut?'–':af}</td><td>${pill}</td></tr>`}).join('')+
+  `<tr class="tot"><td>Meta do ano</td><td>${C.ano[t]}</td><td>${af}</td><td class="esc"></td><td class="esc"></td><td><span class="pill ${af>=C.ano[t]?'ok':'rd'}">${C.ano[t]?fmtN(af/C.ano[t]*100,0):0}%</span></td></tr>`;
+ $('tabMetas').querySelectorAll('tr[data-m]').forEach(tr=>tr.onclick=()=>irPara({fMes:+tr.dataset.m}));
+}
+function desenharCurvaMeta(el,prev,feito,metaAno,ate){
+ const W=760,H=290,L=40,R=70,T=18,B=30,w=W-L-R,h=H-T-B;
+ const ac=a=>{let s=0;return a.map(v=>s+=v)};const P=ac(prev),F=ac(feito);
+ const max=Math.max(P[11],F[ate-1]||0,metaAno,1)*1.1;
+ const x=i=>L+w*(i+.5)/12,y=v=>T+h-v/max*h;
+ const pas=Math.pow(10,Math.floor(Math.log10(max)));const st=max/pas>5?pas:max/pas>2?pas/2:pas/5;
+ let g='';for(let v=0;v<=max;v+=st)g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#e8eaec"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="#6b6b6b">${Math.round(v)}</text>`;
+ const rot=MESES.map((n,i)=>`<text x="${x(i)}" y="${H-10}" text-anchor="middle" font-size="11" fill="#6b6b6b">${n.slice(0,3)}</text>`).join('');
+ const pts=F.slice(0,ate).map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="5" fill="#00436D" stroke="#fff" stroke-width="2"><title>${MESES[i]}: ${v} feitos (previsto ${P[i]}) · ${feito[i]} no mês</title></circle>`).join('');
+ const u=ate-1;
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Curva S previsto x realizado">${g}
+ <line x1="${L}" x2="${W-R}" y1="${y(metaAno)}" y2="${y(metaAno)}" stroke="#F2901A" stroke-width="1.5"/><text x="${W-R+6}" y="${y(metaAno)+4}" font-size="12" font-weight="700" fill="#9F5B09">Meta ${metaAno}</text>
+ <polyline points="${P.map((v,i)=>`${x(i)},${y(v)}`).join(' ')}" fill="none" stroke="#6EA3C4" stroke-width="2" stroke-dasharray="6 5"/>
+ <polyline points="${F.slice(0,ate).map((v,i)=>`${x(i)},${y(v)}`).join(' ')}" fill="none" stroke="#00436D" stroke-width="2.5"/>${pts}
+ <text x="${x(u)}" y="${y(F[u])-11}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#00436D">${F[u]}</text>${rot}</svg>`;
+}
+function abrirEdicaoMetas(){
+ const M=metas()||{mensal:{},anual:{}};
+ $('gradeMetas').innerHTML=`<tr><th>Tipo</th>${MESES.map(n=>`<th>${n.slice(0,3)}</th>`).join('')}<th>Meta do ano</th></tr>`+TIPOS_META.map(t=>`<tr><td><b>${t}</b></td>${MESES.map((_,i)=>`<td><input type="number" min="0" data-t="${t}" data-i="${i}" value="${+((M.mensal||{})[t]||[])[i]||0}"></td>`).join('')}<td><input type="number" min="0" data-t="${t}" data-a="1" value="${+(M.anual||{})[t]||0}"></td></tr>`).join('');
+ $('editMetas').hidden=false;$('btEditMetas').hidden=true;$('btOrigMetas').hidden=!(METAS_BASE&&lsGet('metas'+ANO));
+}
+$('btEditMetas').onclick=abrirEdicaoMetas;
+$('btCancelMetas').onclick=()=>{$('editMetas').hidden=true;$('btEditMetas').hidden=false};
+$('btSalvarMetas').onclick=()=>{const M={ano:ANO,mensal:{},anual:{}};TIPOS_META.forEach(t=>M.mensal[t]=Array(12).fill(0));
+ $('gradeMetas').querySelectorAll('input').forEach(inp=>{const v=Math.max(0,+inp.value||0);if(inp.dataset.a)M.anual[inp.dataset.t]=v;else M.mensal[inp.dataset.t][+inp.dataset.i]=v});
+ lsSet('metas'+ANO,JSON.stringify(M));$('editMetas').hidden=true;$('btEditMetas').hidden=false;desenharGeral();desenharMetas()};
+$('btOrigMetas').onclick=()=>{lsDel('metas'+ANO);$('editMetas').hidden=true;$('btEditMetas').hidden=false;desenharGeral();desenharMetas()};
+$('btOrigMetas').hidden=true;
 
 // ---------- qualidade
 function itensReprovados(){
@@ -902,6 +1000,7 @@ async function mostrarPaginas(d){
  $('btPasta').hidden=true;$('btReabrir').hidden=true;$('btNova').hidden=true;
  const dt=s=>{if(!s)return null;const m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})/);return m?new Date(+m[1],+m[2]-1,+m[3]):null};
  nomePasta=j.pasta;
+ METAS_BASE=j.metas||null;
  docs=j.docs.map(x=>{const d={...x};for(const c of['dataNome','dataConteudo','dataFim'])d[c]=dt(d[c]);(d.acoes||[]).forEach(a=>a.prazo=dt(a.prazo));d.mesPasta=mesDaPasta(d.caminho);d.lido=true;d.file=null;
   const w=achaWtg(d.nome);if(w&&!d.wtgNome){d.wtg=w;d.parque=parqueDe(w)}else if(d.wtgNome)d.parque=parqueDe(d.wtg);return d});
  const m=/20\d\d/.exec(nomePasta);const anos={};docs.forEach(d=>{if(d.dataNome){const a=d.dataNome.getFullYear();anos[a]=(anos[a]||0)+1}});
