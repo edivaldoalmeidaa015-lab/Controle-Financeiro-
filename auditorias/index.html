@@ -250,7 +250,7 @@ svg text{font-family:inherit}
      <button class="btn min" id="btAnt">◀ Anterior</button>
      <button class="btn min" id="btProx">Próximo ▶</button>
      <span class="tt" id="visorTitulo">Nenhum relatório aberto</span>
-     <button class="btn min" id="btAnexo" hidden>📎 OM anexa</button>
+     <button class="btn min" id="btAnexo" hidden>📎 Ver a OM</button>
      <button class="btn min" id="btNova">Abrir em nova aba</button>
     </div>
     <div id="resumo" hidden></div>
@@ -615,12 +615,32 @@ async function lerConteudos(g){
 // ---------- tudo que se redesenha
 function atualizar(){
  ajustarCats();
- rels=docs.filter(d=>!d.anexo);
- // liga a OM anexa (pasta OMs) ao relatório do mesmo dia e aerogerador
- const anexos=docs.filter(d=>d.anexo);
- rels.forEach(r=>{r.anexoDoc=anexos.find(a=>a.wtg&&a.wtg===r.wtg&&a.dataNome&&r.dataNome&&a.dataNome.getDate()===r.dataNome.getDate()&&a.dataNome.getMonth()===r.dataNome.getMonth())||null});
+ // OM do Manusis + relatório do SafetyCulture do mesmo serviço contam como 1 só.
+ // Junta pelo número da OM; se não der, pelo aerogerador + dia; e, para a pasta "OMs", pelo dia na pasta de cima.
+ const dia=d=>d.data?d.data.toDateString():'';
+ const pastaDe=c=>c.split('/').slice(0,-1).join('/');
+ const relatorio=r=>!r.anexo&&r.tipo!=='om';
+ docs.forEach(d=>{d.juntoCom=null;d.omDoc=null});
+ const mesDe=c=>{const p=c.split('/');const k=p.findIndex(x=>/^\s*\d{1,2}\s*[-–]\s*\D/.test(x));return k>=0?p.slice(0,k+1).join('/'):pastaDe(c)};
+ const livre=r=>!r.omDoc;
+ const temData=d=>!!(d.dataNome||d.dataConteudo);
+ const ordem=[...docs.filter(o=>o.anexo||o.tipo==='om')].sort((a,b)=>(a.anexo?0:1)-(b.anexo?0:1)||a.caminho.localeCompare(b.caminho));
+ ordem.forEach(o=>{
+  const m=mesDe(o.caminho);
+  const rel=docs.filter(r=>r!==o&&relatorio(r)&&r.tipo!=='rdo');
+  let alvo=(o.om&&rel.find(r=>r.om===o.om))
+   ||(o.wtg&&temData(o)&&(rel.find(r=>livre(r)&&temData(r)&&r.wtg===o.wtg&&dia(r)===dia(o))||rel.find(r=>temData(r)&&r.wtg===o.wtg&&dia(r)===dia(o))));
+  if(!alvo&&o.anexo){const noMes=rel.filter(r=>livre(r)&&mesDe(r.caminho)===m).sort((a,b)=>a.caminho.localeCompare(b.caminho));
+   alvo=(temData(o)&&noMes.find(r=>temData(r)&&dia(r)===dia(o)&&r.categoria===o.categoria&&(!r.wtg||!o.wtg||r.wtg.slice(0,4)===o.wtg.slice(0,4))))||(o.wtg&&noMes.find(r=>r.wtg===o.wtg&&!r.om))}
+  if(alvo){o.juntoCom=alvo;if(!alvo.omDoc)alvo.omDoc=o;return}
+  // a mesma OM salva duas vezes (ex.: em dois meses) conta uma vez só
+  const dup=o.om&&docs.find(x=>x!==o&&x.om===o.om&&(x.tipo==='om'||x.anexo)&&!x.juntoCom&&(x.anexo?1:0)<=(o.anexo?1:0)&&x.caminho!==o.caminho&&(!x.anexo||x.caminho.localeCompare(o.caminho)<0||!o.anexo));
+  if(dup&&!(dup.juntoCom===o)){o.juntoCom=dup;if(!dup.omDoc)dup.omDoc=o}
+ });
+ rels=docs.filter(d=>!d.juntoCom);
+ const juntas=docs.length-rels.length;
  const lidos=docs.filter(d=>d.lido).length;
- $('subtitulo').textContent=`Pasta: ${nomePasta} · ${rels.length} relatórios${anexos.length?` + ${anexos.length} OMs anexas`:''} · ${ANO}`+(lidos<docs.length?` · lendo ${lidos}/${docs.length}`:'');
+ $('subtitulo').textContent=`Pasta: ${nomePasta} · ${rels.length} relatórios${juntas?` (${juntas} OMs do Manusis juntadas ao relatório do SafetyCulture)`:''} · ${ANO}`+(lidos<docs.length?` · lendo ${lidos}/${docs.length}`:'');
  desenharGeral();desenharQualidade();desenharMce();filtrar();
 }
 function mesRef(){const h=new Date();return ANO<h.getFullYear()?12:ANO>h.getFullYear()?1:h.getMonth()+1}
@@ -802,22 +822,22 @@ function desenharMce(){
 // ---------- lista de relatórios e visor
 function preencherFiltros(){
  const fm=$('fMes');fm.length=1;MESES.forEach((n,i)=>fm.add(new Option(n,i+1)));
- ajustarCats();const fc=$('fCat');fc.length=1;CATS.forEach(c=>fc.add(new Option(c,c)));fc.add(new Option('OMs anexas','anexo'));
+ ajustarCats();const fc=$('fCat');fc.length=1;CATS.forEach(c=>fc.add(new Option(c,c)));fc.add(new Option('OMs juntadas','anexo'));
 }
 function limparFiltros(){$('busca').value='';$('fMes').value='';$('fCat').value='';$('fParque').value=''}
 ['busca','fMes','fCat','fParque'].forEach(id=>$(id).addEventListener('input',filtrar));
 function textoBusca(d){return d._tb||(d.lido?(d._tb=sem([d.nome,d.wtg,d.parque,d.om&&'om '+d.om,d.om,d.assunto,d.categoria,d.empresa,d.colaboradores,d.componente,d.descricao,d.servico,d.tipoServico,(d.itensNao||[]).map(i=>i.item).join(' '),(d.acoes||[]).map(a=>a.item+' '+a.descricao).join(' '),d.texto].join(' '))):sem(d.nome+' '+d.wtg+' '+d.om))}
 function filtrar(){
- const fc=$('fCat');if(fc.length-2!==CATS.length){const v=fc.value;fc.length=1;CATS.forEach(c=>fc.add(new Option(c,c)));fc.add(new Option('OMs anexas','anexo'));fc.value=v}
+ const fc=$('fCat');if(fc.length-2!==CATS.length){const v=fc.value;fc.length=1;CATS.forEach(c=>fc.add(new Option(c,c)));fc.add(new Option('OMs juntadas','anexo'));fc.value=v}
  const fp=$('fParque'),pv=fp.value;const pqs=[...new Set(docs.map(d=>d.parque).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt',{numeric:true}));
  if(fp.length-1!==pqs.length){fp.length=1;pqs.forEach(p=>fp.add(new Option(p,p)));fp.value=pv}
  const q=sem($('busca').value.trim()),m=$('fMes').value,c=$('fCat').value,p=$('fParque').value;
  const termos=q.split(/\s+/).filter(Boolean);
- filtrados=docs.filter(d=>(c==='anexo'?d.anexo:!d.anexo&&(!c||d.categoria===c))&&(!m||d.mes==m)&&(!p||d.parque===p)&&termos.every(t=>textoBusca(d).includes(t)))
+ filtrados=docs.filter(d=>(c==='anexo'?!!d.juntoCom:!d.juntoCom&&(!c||d.categoria===c))&&(!m||d.mes==m)&&(!p||d.parque===p)&&termos.every(t=>textoBusca(d).includes(t)))
   .sort((a,b)=>a.data-b.data||a.nome.localeCompare(b.nome));
  $('contagem').textContent=`${filtrados.length} relatórios`+(q?' · a busca olha o nome e o conteúdo':'');
  const metaNota=+localStorage.getItem('metaNota')||90;
- $('listaRel').innerHTML=filtrados.map((d,i)=>`<div class="item${d===atual?' sel':''}" data-i="${i}"><div class="t">${esc(d.wtg?d.wtg+' · ':'')}${esc(d.assunto||d.nome)}</div><div class="i"><span class="tag" style="background:${d.anexo?'#7a8b94':COR[d.categoria]}">${d.anexo?'OM anexa':d.categoria}</span><span>${fmtD(d.data)}</span>${d.tipo?`<span>${TIPO_NOME[d.tipo]}</span>`:''}${d.nota!=null&&(d.tipo==='inspecao'||d.tipo==='blade')?`<span class="pill ${d.nota>=metaNota?'ok':'al'}">${fmtN(d.nota,1)}%</span>`:''}${d.om?`<span>OM ${esc(d.om)}</span>`:''}</div></div>`).join('')||'<div class="item sb" style="cursor:default">Nada encontrado.</div>';
+ $('listaRel').innerHTML=filtrados.map((d,i)=>`<div class="item${d===atual?' sel':''}" data-i="${i}"><div class="t">${esc(d.wtg?d.wtg+' · ':'')}${esc(d.assunto||d.nome)}</div><div class="i"><span class="tag" style="background:${d.juntoCom?'#7a8b94':COR[d.categoria]}">${d.juntoCom?'OM juntada':d.categoria}</span>${d.omDoc?'<span title="Tem a OM do Manusis junto">📎 OM</span>':''}<span>${fmtD(d.data)}</span>${d.tipo?`<span>${TIPO_NOME[d.tipo]}</span>`:''}${d.nota!=null&&(d.tipo==='inspecao'||d.tipo==='blade')?`<span class="pill ${d.nota>=metaNota?'ok':'al'}">${fmtN(d.nota,1)}%</span>`:''}${d.om?`<span>OM ${esc(d.om)}</span>`:''}</div></div>`).join('')||'<div class="item sb" style="cursor:default">Nada encontrado.</div>';
  $('listaRel').querySelectorAll('.item[data-i]').forEach(el=>el.onclick=()=>abrirDoc(filtrados[+el.dataset.i]));
 }
 function abrirDoc(d,semRolar){
@@ -826,11 +846,11 @@ function abrirDoc(d,semRolar){
  urlAtual=URL.createObjectURL(new Blob([d.file],{type:'application/pdf'}));
  $('visor').src=urlAtual;$('visor').hidden=false;$('visorMsg').hidden=true;
  $('visorTitulo').textContent=(d.wtg?d.wtg+' · ':'')+(d.assunto||d.nome);$('visorTitulo').title=d.caminho;
- $('btAnexo').hidden=!d.anexoDoc;$('btAnexo').onclick=()=>abrirDoc(d.anexoDoc);
+ const par=d.omDoc||d.juntoCom;$('btAnexo').hidden=!par;$('btAnexo').textContent=d.omDoc?'📎 Ver a OM':'📄 Ver o relatório';$('btAnexo').onclick=()=>abrirDoc(par);
  const r=[];const kv=(k,v)=>v!=null&&v!==''&&r.push(`<span>${k}: <b>${esc(v)}</b></span>`);
  if(d.semTexto)r.push('<span class="full" style="color:var(--laranja)">Este PDF foi salvo como imagem (Microsoft Print to PDF): o painel só leu o nome do arquivo.</span>');
  if(d.erro)r.push('<span class="full" style="color:var(--verm)">Não foi possível ler este PDF (arquivo vazio ou corrompido).</span>');
- kv('Data',fmtD(d.data));kv('Tipo',d.anexo?'OM anexa':TIPO_NOME[d.tipo]);kv('Aerogerador',d.wtg);kv('Parque',d.parque);kv('OM',d.om);
+ kv('Data',fmtD(d.data));kv('Tipo',d.juntoCom?'OM juntada a um relatório':TIPO_NOME[d.tipo]);if(d.omDoc&&d.omDoc.om&&d.omDoc.om!==d.om)kv('OM do Manusis',d.omDoc.om);kv('Aerogerador',d.wtg);kv('Parque',d.parque);kv(d.tipo==='rdo'?'OS':'OM',d.om);
  if(d.tipo==='inspecao'){kv('Nota',`${fmtN(d.nota,2)}% (${d.pontos}/${d.pontosMax})`);kv('Itens reprovados',(d.itensNao||[]).length);kv('Ações',d.nAcoes);kv('Empresa',d.empresa);kv('Equipe',d.colaboradores);
   if((d.itensNao||[]).length)r.push(`<span class="full">Reprovados: <b>${d.itensNao.map(i=>esc(i.item)+(i.obs?` <span style="font-weight:400">(${esc(i.obs)})</span>`:'')).join(' · ')}</b></span>`);
   (d.acoes||[]).forEach(a=>r.push(`<span class="full">Ação (${esc(a.status)}, prazo ${a.prazo?fmtD(new Date(a.prazo)):'–'}): <b>${esc(a.item)}</b> – ${esc(a.descricao)}</span>`))}
