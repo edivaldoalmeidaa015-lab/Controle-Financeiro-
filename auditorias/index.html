@@ -720,7 +720,8 @@ function desenharColunas(el,itens,opc={}){
 
 // ---------- qualidade
 function itensReprovados(){
- const c={};rels.filter(d=>d.tipo==='inspecao').forEach(d=>(d.itensNao||[]).forEach(i=>{const k=i.item.replace(/\s+/g,' ');c[k]=c[k]||{n:k,v:0,s:i.secao,docs:[]};c[k].v++;c[k].docs.push(d)}));
+ const c={};rels.filter(d=>d.tipo==='inspecao').forEach(d=>{const vistos=new Set();(d.itensNao||[]).forEach(i=>{const k=i.item.replace(/\s+/g,' ');c[k]=c[k]||{n:k,v:0,s:i.secao,docs:[],secs:new Set()};c[k].secs.add(i.secao);if(vistos.has(k))return;vistos.add(k);c[k].v++;c[k].docs.push(d)})});
+ Object.values(c).forEach(x=>{if(x.secs.size>1)x.s=[...x.secs].filter(Boolean).slice(0,3).join(', ')+(x.secs.size>3?'…':'')});
  return Object.values(c).sort((a,b)=>b.v-a.v||a.n.localeCompare(b.n));
 }
 function nomeSecao(s){return s.replace(/\s+/g,' ').replace(/Plataformadoyawdeck/i,'Plataforma do yaw deck').trim()}
