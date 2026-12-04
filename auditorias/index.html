@@ -13,6 +13,7 @@
 body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:var(--fundo);color:var(--texto);font-size:15px}
 header{background:var(--azul);color:#fff;padding:12px 18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 header h1{font-size:19px;margin:0;font-weight:600}
+.marca{display:flex;align-items:center;gap:12px}.marca img{height:40px;width:auto;background:#fff;border-radius:8px;padding:5px 8px;display:block}
 header .sub{font-size:12.5px;opacity:.85}
 .btn{border:0;border-radius:8px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer;background:#fff;color:var(--azul)}
 .btn.sec{background:transparent;color:#fff;border:1px solid #ffffff88}
@@ -120,7 +121,7 @@ svg text{font-family:inherit}
 </head>
 <body>
 <header>
- <div><h1>Painel de Relatórios de Inspeção</h1><div class="sub" id="subtitulo">Escolha a pasta dos relatórios para começar</div></div>
+ <div class="marca"><img id="logo" src="logo.png" alt="" onerror="this.remove()"><div><h1>Inspeção de Qualidade em Campo</h1><div class="sub" id="subtitulo" hidden>Escolha a pasta dos relatórios para começar</div></div></div>
  <div class="acoes">
   <button class="btn" id="btPasta">📂 Escolher pasta</button>
   <button class="btn sec" id="btReabrir" hidden>↻ Reabrir última pasta</button>
@@ -210,19 +211,6 @@ svg text{font-family:inherit}
  </section>
  <section class="aba" id="aba-qualidade" hidden>
   <div class="cards" id="cardsQual"></div>
-  <div class="grade">
-   <div class="caixa">
-    <h3>Nota de cada inspeção de qualidade</h3>
-    <div class="meta">Nota mínima esperada: <input type="number" id="metaNota" min="1" max="100" step="1"> %</div>
-    <div id="colNotas" class="grafRola"></div>
-    <div class="legenda"><span><i style="background:var(--verde)"></i>Na meta</span><span><i style="background:var(--laranja)"></i>Abaixo da meta</span><span><i class="ln" style="background:var(--verm)"></i>Nota mínima</span></div>
-   </div>
-   <div class="caixa">
-    <h3>Nota média por parte da turbina</h3>
-    <p class="nota">Média das seções do checklist.</p>
-    <ul class="lista" id="porSecao"></ul>
-   </div>
-  </div>
   <div class="grade meio">
    <div class="caixa">
     <h3>Itens mais reprovados</h3>
@@ -749,7 +737,7 @@ function desenharGeral(){
 function ligarAbrir(el){el.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>verDoc(docs[+x.dataset.k]))}
 function verDoc(d){limparFiltros();filtrar();abrirAba('relatorios');abrirDoc(d)}
 $('meta').oninput=()=>{const v=+$('meta').value;if(v>0){lsSet('metaMensal',v);desenharGeral()}};
-$('metaNota').oninput=()=>{const v=+$('metaNota').value;if(v>0&&v<=100){lsSet('metaNota',v);desenharGeral();desenharQualidade()}};
+if($('metaNota'))$('metaNota').oninput=()=>{const v=+$('metaNota').value;if(v>0&&v<=100){lsSet('metaNota',v);desenharGeral();desenharQualidade()}};
 
 function desenharCurva(porMes,meta,ate){
  const W=760,H=290,L=40,R=16,T=18,B=30,w=W-L-R,h=H-T-B;
@@ -863,7 +851,7 @@ function itensReprovados(){
 }
 function nomeSecao(s){return s.replace(/\s+/g,' ').replace(/Plataformadoyawdeck/i,'Plataforma do yaw deck').trim()}
 function desenharQualidade(){
- const metaNota=+lsGet('metaNota')||90;$('metaNota').value=metaNota;
+ const metaNota=+lsGet('metaNota')||90;
  const insp=rels.filter(d=>d.tipo==='inspecao'&&d.nota!=null).sort((a,b)=>a.data-b.data);
  const notas=insp.map(d=>d.nota);
  const med=notas.length?notas.reduce((a,b)=>a+b,0)/notas.length:null;
@@ -881,21 +869,6 @@ function desenharQualidade(){
   card('Itens reprovados',reprov,insp.length?`média de ${fmtN(reprov/insp.length,1)} por inspeção`:'')+
   card('Ações abertas',abertas.length,`${acoes.length} ${acoes.length===1?'ação':'ações'} no total`,abertas.length?'al':'ok')+
   card('Elementos sinalizados',sinal,'marcados para atenção',sinal?'al':'ok');
- desenharColunas($('colNotas'),insp.map(d=>({rot:d.wtg||fmtD(d.data).slice(0,5),tot:d.nota,partes:[{v:d.nota,c:d.nota>=metaNota?'var(--verde)':'var(--laranja)',t:''}],
-  dica:`${d.wtg||''} · ${fmtD(d.data)}\nNota ${fmtN(d.nota,1)}% (${d.pontos}/${d.pontosMax})\n${(d.itensNao||[]).length} itens reprovados`,clique:()=>verDoc(d)})),
-  {max:100,passo:20,suf:'%',ref:metaNota,fmt:v=>fmtN(v,0),B:30});
- if(!insp.length)$('colNotas').innerHTML='<p class="nota">Nenhuma inspeção de qualidade lida ainda.</p>';
- // por seção
- const sec={};insp.forEach(d=>(d.secoes||[]).forEach(s=>{const k=(s.nivel===1?'':'↳ ')+nomeSecao(s.nome);const pai=s.nivel===1?k:null;
-  sec[s.id.split('.')[0]+'|'+(s.nivel===1?'':s.id.split('.')[1]+'|')+nomeSecao(s.nome)]??=null;}));
- // agrupa pelo nome (os números das seções mudam entre checklists)
- const g={};insp.forEach(d=>{let pai='';(d.secoes||[]).forEach(s=>{const nm=nomeSecao(s.nome);if(s.nivel===1)pai=nm;const k=s.nivel===1?nm:pai+' › '+nm;g[k]=g[k]||{n:k,niv:s.nivel,pai,ok:0,max:0,q:0};g[k].ok+=s.ok;g[k].max+=s.max;g[k].q++})});
- const ordem=['EHS','DTA','Torre','Torque','Nacelle','Hub','Pás','Encerramento'];
- const pais=Object.values(g).filter(x=>x.niv===1&&!/encerramento|a[cç][oõ]es|elementos/i.test(x.n)).sort((a,b)=>(ordem.indexOf(a.n)+99)%99-(ordem.indexOf(b.n)+99)%99);
- const linhas=[];pais.forEach(p=>{linhas.push(p);Object.values(g).filter(x=>x.niv===2&&x.pai===p.n).forEach(f=>linhas.push(f))});
- const corPct=v=>v>=metaNota?'var(--verde)':v>=metaNota-15?'var(--laranja)':'var(--verm)';
- lista($('porSecao'),linhas.map(x=>{const v=x.max?x.ok/x.max*100:0;return{n:x.niv===1?x.n:'   ↳ '+x.n.split(' › ')[1],v,r:fmtN(v,0)+'%',c:corPct(v)}}),100);
- $('porSecao').querySelectorAll('li').forEach((li,i)=>{if(linhas[i]&&linhas[i].niv===2){li.style.paddingLeft='18px';li.querySelector('.nm').style.fontSize='13px'}else li.querySelector('.nm')&&(li.querySelector('.nm').style.fontWeight='600')});
  lista($('topItens'),itensReprovados().slice(0,12).map(x=>({...x,s:x.s?'· '+nomeSecao(x.s):'',r:`${x.v} de ${insp.length}`})),insp.length||1,it=>irPara({busca:it.n}));
  // ações
  const hoje=new Date();
