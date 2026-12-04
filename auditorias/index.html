@@ -666,7 +666,7 @@ function atualizar(){
   let alvo=(o.om&&rel.find(r=>r.om===o.om))
    ||(o.wtg&&temData(o)&&(rel.find(r=>livre(r)&&temData(r)&&r.wtg===o.wtg&&dia(r)===dia(o))||rel.find(r=>temData(r)&&r.wtg===o.wtg&&dia(r)===dia(o))));
   if(!alvo&&o.anexo){const noMes=rel.filter(r=>livre(r)&&mesDe(r.caminho)===m).sort((a,b)=>a.caminho.localeCompare(b.caminho));
-   alvo=(temData(o)&&noMes.find(r=>temData(r)&&dia(r)===dia(o)&&r.categoria===o.categoria&&(!r.wtg||!o.wtg||r.wtg.slice(0,4)===o.wtg.slice(0,4))))||(o.wtg&&noMes.find(r=>r.wtg===o.wtg&&!r.om))}
+   alvo=(temData(o)&&noMes.find(r=>temData(r)&&dia(r)===dia(o)&&r.categoria===o.categoria&&(!r.wtg||!o.wtg||r.wtg.slice(0,4)===o.wtg.slice(0,4))))||(o.wtg&&noMes.find(r=>r.wtg===o.wtg&&!r.om&&r.categoria===o.categoria))}
   if(alvo){o.juntoCom=alvo;if(!alvo.omDoc)alvo.omDoc=o;return}
   // a mesma OM salva duas vezes (ex.: em dois meses) conta uma vez só
   const dup=o.om&&docs.find(x=>x!==o&&x.om===o.om&&(x.tipo==='om'||x.anexo)&&!x.juntoCom&&(x.anexo?1:0)<=(o.anexo?1:0)&&x.caminho!==o.caminho&&(!x.anexo||x.caminho.localeCompare(o.caminho)<0||!o.anexo));
