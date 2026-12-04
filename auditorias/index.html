@@ -103,6 +103,8 @@ svg text{font-family:inherit}
  .visor .topo .tt{flex-basis:100%;order:-1;white-space:normal}
  .filtros .lin{grid-template-columns:1fr 1fr}
  .tabela .esc{display:none}
+ .grafRola{overflow-x:auto}
+ .grafRola svg{min-width:680px}
 }
 </style>
 </head>
@@ -149,7 +151,7 @@ svg text{font-family:inherit}
   <div class="grade">
    <div class="caixa">
     <h3>Relatórios por mês</h3>
-    <div id="colMes"></div>
+    <div id="colMes" class="grafRola"></div>
     <div class="legenda" id="legTipo"></div>
    </div>
    <div class="caixa">
@@ -177,7 +179,7 @@ svg text{font-family:inherit}
    <div class="caixa">
     <h3>Nota de cada inspeção de qualidade</h3>
     <div class="meta">Nota mínima esperada: <input type="number" id="metaNota" min="1" max="100" step="1"> %</div>
-    <div id="colNotas"></div>
+    <div id="colNotas" class="grafRola"></div>
     <div class="legenda"><span><i style="background:var(--verde)"></i>Na meta</span><span><i style="background:var(--laranja)"></i>Abaixo da meta</span><span><i class="ln" style="background:var(--verm)"></i>Nota mínima</span></div>
    </div>
    <div class="caixa">
@@ -214,7 +216,7 @@ svg text{font-family:inherit}
   <div class="grade">
    <div class="caixa">
     <h3>Horas por dia de RDO</h3>
-    <div id="colMce"></div>
+    <div id="colMce" class="grafRola"></div>
     <div class="legenda"><span><i style="background:var(--c1)"></i>Trabalho</span><span><i style="background:var(--c4)"></i>Stand-by (parado)</span></div>
    </div>
    <div class="caixa">
