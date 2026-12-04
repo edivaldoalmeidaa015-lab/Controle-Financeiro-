@@ -501,7 +501,7 @@ function ajustarCats(){const extras=[...new Set(docs.map(d=>d.categoria).filter(
  CATS=['Preventiva','Corretiva','MCE',...Object.keys(COR).filter(c=>!['Preventiva','Corretiva','MCE','Outros'].includes(c)),'Outros'].filter(c=>docs.some(d=>d.categoria===c)||['Preventiva','Corretiva','MCE','Outros'].includes(c))}
 const TIPO_NOME={outro:'PDF',inspecao:'Inspeção de qualidade',blade:'Auditoria de reparo de pá',om:'OM (Manusis)',rdo:'RDO de MCE',outro:'PDF'};
 const VERSAO_CACHE='v3';
-let docs=[],rels=[],filtrados=[],atual=null,urlAtual=null,nomePasta='',ANO=new Date().getFullYear();
+let docs=[],rels=[],conta=[],filtrados=[],atual=null,urlAtual=null,nomePasta='',ANO=new Date().getFullYear();
 const $=id=>document.getElementById(id);
 const lsGet=k=>{try{return lsGet(k)}catch(e){return null}};const lsSet=(k,v)=>{try{lsSet(k,v)}catch(e){}};
 let ONLINE=false;
@@ -644,9 +644,14 @@ function atualizar(){
   if(dup&&!(dup.juntoCom===o)){o.juntoCom=dup;if(!dup.omDoc)dup.omDoc=o}
  });
  rels=docs.filter(d=>!d.juntoCom);
+ // MCE: os RDOs diários de uma mesma OS são 1 campanha; conta 1 vez, no mês em que terminou
+ const camp={};rels.forEach(d=>{d.diaCampanha=false;if(d.tipo==='rdo'){const k=(d.om||'?')+'|'+(d.componente||'');(camp[k]=camp[k]||[]).push(d)}});
+ Object.values(camp).forEach(ds=>{ds.sort((a,b)=>a.data-b.data);ds.forEach((d,i)=>d.diaCampanha=i<ds.length-1)});
+ conta=rels.filter(d=>!d.diaCampanha);
+ const nCamp=Object.keys(camp).length,nRdo=rels.length-conta.length+nCamp;
  const juntas=docs.length-rels.length;
  const lidos=docs.filter(d=>d.lido).length;
- $('subtitulo').textContent=`Pasta: ${nomePasta} · ${rels.length} relatórios${juntas?` (${juntas} OMs do Manusis juntadas ao relatório do SafetyCulture)`:''} · ${ANO}`+(lidos<docs.length?` · lendo ${lidos}/${docs.length}`:'');
+ $('subtitulo').textContent=`Pasta: ${nomePasta} · ${conta.length} relatórios${juntas?` (${juntas} OMs do Manusis juntadas ao relatório do SafetyCulture)`:''}${nCamp?` · MCE: ${nCamp} ${nCamp===1?'campanha':'campanhas'} (${nRdo} RDOs diários)`:''} · ${ANO}`+(lidos<docs.length?` · lendo ${lidos}/${docs.length}`:'');
  desenharGeral();desenharQualidade();desenharMce();filtrar();
 }
 function mesRef(){const h=new Date();return ANO<h.getFullYear()?12:ANO>h.getFullYear()?1:h.getMonth()+1}
@@ -662,7 +667,7 @@ function irPara(f){limparFiltros();Object.entries(f).forEach(([k,v])=>$(k).value
 function desenharGeral(){
  const ate=mesRef();
  const porMes=MESES.map(()=>Object.fromEntries(CATS.map(c=>[c,0])));
- rels.forEach(d=>{if(d.mes)porMes[d.mes-1][d.categoria]++});
+ conta.forEach(d=>{if(d.mes)porMes[d.mes-1][d.categoria]++});
  const tot=porMes.map(o=>CATS.reduce((s,c)=>s+o[c],0));
  const noAno=tot.reduce((a,b)=>a+b,0);
  const mesesCom=tot.slice(0,ate).filter(v=>v>0).length;
@@ -674,11 +679,11 @@ function desenharGeral(){
  const notaMed=insp.length?insp.reduce((s,d)=>s+d.nota,0)/insp.length:null;
  const metaNota=+lsGet('metaNota')||90;
  const acoes=insp.flatMap(d=>(d.acoes||[]).map(a=>({...a,doc:d})));const abertas=acoes.filter(a=>!/conclu|fechad|cancel/i.test(a.status));
- const wtgs=new Set(rels.map(d=>d.wtg).filter(Boolean)),parques=new Set(rels.map(d=>d.parque).filter(Boolean));
+ const wtgs=new Set(conta.map(d=>d.wtg).filter(Boolean)),parques=new Set(rels.map(d=>d.parque).filter(Boolean));
  const rdo=rels.filter(d=>d.tipo==='rdo');const hT=rdo.reduce((s,d)=>s+(d.horasTrab||0),0),hS=rdo.reduce((s,d)=>s+(d.horasStandby||0),0);
- const nOm=rels.filter(d=>d.tipo==='om').length;
+ const nOm=conta.filter(d=>d.tipo==='om').length,nCamp=conta.filter(d=>d.tipo==='rdo').length;
  $('cardsGeral').innerHTML=
-  card('Relatórios no ano',noAno,`${insp.length} inspeções · ${nOm} OMs · ${rdo.length} RDOs`)+
+  card('Relatórios no ano',noAno,`${insp.length} inspeções · ${nOm} OMs · ${nCamp} MCE`)+
   card('Aderência à meta',fmtN(ader,0)+'%',`${noAno} de ${plan} planejados até ${MESES[ate-1]}`,ader>=100?'ok':ader>=85?'al':'rd')+
   card('Nota média de qualidade',notaMed==null?'–':fmtN(notaMed,1)+'%',`${insp.length} inspeções · mínimo ${metaNota}%`,notaMed==null?'':notaMed>=metaNota?'ok':'al')+
   card('Ações abertas',abertas.length,`${acoes.length} ${acoes.length===1?'ação registrada':'ações registradas'}`,abertas.length?'al':'ok')+
@@ -691,14 +696,14 @@ function desenharGeral(){
  // colunas por mês empilhadas
  desenharColunas($('colMes'),MESES.map((n,i)=>({rot:n.slice(0,3),partes:CATS.map(c=>({v:porMes[i][c],c:COR[c],t:`${n} · ${c}: ${porMes[i][c]}`})),tot:tot[i],clique:()=>irPara({fMes:i+1})})));
  $('legTipo').innerHTML=CATS.map(c=>`<span><i style="background:${COR[c]}"></i>${c}</span>`).join('');
- const porCat=CATS.map(c=>({n:c,v:rels.filter(d=>d.categoria===c).length,c:COR[c]})).filter(x=>x.v);
+ const porCat=CATS.map(c=>({n:c,v:conta.filter(d=>d.categoria===c).length,c:COR[c]})).filter(x=>x.v);
  lista($('porTipo'),porCat,null,it=>irPara({fCat:it.n}));
- const pq={};rels.forEach(d=>{if(d.parque)pq[d.parque]=(pq[d.parque]||0)+1});
+ const pq={};conta.forEach(d=>{if(d.parque)pq[d.parque]=(pq[d.parque]||0)+1});
  lista($('porParque'),Object.entries(pq).sort((a,b)=>a[0].localeCompare(b[0],'pt',{numeric:true})).map(([n,v])=>({n,v})),null,it=>irPara({fParque:it.n}));
- const wc={};rels.forEach(d=>{if(d.wtg){wc[d.wtg]=wc[d.wtg]||{n:d.wtg,v:0,dias:new Set(),s:d.parque};wc[d.wtg].v++}});
+ const wc={};conta.forEach(d=>{if(d.wtg){wc[d.wtg]=wc[d.wtg]||{n:d.wtg,v:0,dias:new Set(),s:d.parque};wc[d.wtg].v++}});
  lista($('topWtg'),Object.values(wc).sort((a,b)=>b.v-a.v||a.n.localeCompare(b.n)).slice(0,10).map(x=>({n:x.n,s:x.s,v:x.v})),null,it=>irPara({busca:it.n}));
  lista($('topItensG'),itensReprovados().slice(0,6),insp.length||1,it=>irPara({busca:it.n}));
- const ul=[...rels].sort((a,b)=>b.data-a.data).slice(0,8);
+ const ul=[...conta].sort((a,b)=>b.data-a.data).slice(0,8);
  $('ultimos').innerHTML=ul.map(d=>`<li data-k="${docs.indexOf(d)}"><span class="nm" title="${esc(d.nome)}"><span class="tag" style="background:${COR[d.categoria]}">${d.categoria}</span> ${esc(d.wtg||'')} ${esc(d.assunto||'')}</span><span class="sb" style="flex:none">${fmtD(d.data)}</span></li>`).join('');
  ligarAbrir($('ultimos'));
 }
