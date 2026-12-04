@@ -357,7 +357,7 @@ function analisarInspecao(L,d){
  for(const l of L){const s=l.match(/^(\d+(?:\.\d+)?)\.([^\t]*?)-(\d+)\/(\d+)\((\d+(?:,\d+)?)%\)$/);
   if(s){let nome=s[2].replace(/([a-zà-ú])([A-ZÀ-Ú0-9])/g,'$1 $2').replace(/(\D)(\d)/g,'$1 $2').trim();
    // o nome com espaços certos vem na linha logo abaixo ("Gearbox<tab>6 / 7 (85,71%)")
-   const iL=L.indexOf(l);for(let k=iL+1;k<=iL+3&&k<L.length;k++){const z=L[k].match(/^(.+?)\t\s*(\d+) \/ (\d+) \(/);if(z&&+z[2]===+s[3]&&+z[3]===+s[4]){nome=z[1].trim();break}}
+   const iL=L.indexOf(l);for(let k=iL+1;k<=iL+3&&k<L.length;k++){const z=L[k].match(/^(.+?)\t\s*(?:\d+ sinalizados?,\s*)?(\d+) \/ (\d+) \(/);if(z&&+z[2]===+s[3]&&+z[3]===+s[4]){nome=z[1].trim();break}}
    nome=nome.replace(/\s*\(Check ?List[^)]*\)/i,'').trim();
    d.secoes.push({id:s[1],nome,nivel:s[1].includes('.')?2:1,ok:+s[3],max:+s[4],pct:num(s[5])})}}
  // itens respondidos "Não" (dentro das seções; ignora o bloco de Ações no começo)
@@ -365,8 +365,9 @@ function analisarInspecao(L,d){
  d.itensNao=[];let sec='';
  for(let i=Math.max(0,ini);i<L.length;i++){
   const l=L[i];const s=l.match(/^(\d+(?:\.\d+)?)\.([^\t]*?)-\d+\/\d+\(/);if(s){sec=d.secoes.find(x=>x.id===s[1])?.nome||'';continue}
-  const n=l.match(/^(.+?)\t(No|N[aã]o)$/i);
-  if(n){const q=n[1].trim();if(!d.itensNao.some(x=>x.item===q))d.itensNao.push({item:q,secao:sec})}
+  const n=l.match(/^(.+?)\t(No|N[aã]o|N[aã]o conforme)$/i);
+  if(n){const q=n[1].trim();const prox=L[i+1]||'';const obs=!prox.includes('\t')&&!/^(\d+\.|Foto)/.test(prox)&&!/ \/ /.test(prox)?prox.trim():'';
+   if(!d.itensNao.some(x=>x.item===q&&x.secao===sec))d.itensNao.push({item:q,secao:sec,obs})}
  }
  // ações (bloco "Ações" logo depois do cabeçalho)
  d.acoes=[];
@@ -470,7 +471,9 @@ function analisarPdf(linhas,caminho,paginas){
  else if(/reparo|blade|\bpa\b/.test(ss)&&/blade|\bpa\b/.test(ss))d.categoria='Reparo de pá';
  else if(/treinamento/.test(ss))d.categoria='Treinamento';
  else if(sub)d.categoria=sub.trim().replace(/^./,c=>c.toUpperCase());
- else if(/corretiv/i.test(d.tipoServico||''))d.categoria='Corretiva';
+ else if(/treinamento|reciclagem|simulado/i.test(nome))d.categoria='Treinamento';
+ else if(/corretiv/i.test(d.tipoServico||'')||/corretiv/i.test(nome))d.categoria='Corretiva';
+ else if(/preventiv|semi ?anual/i.test(nome))d.categoria='Preventiva';
  else if(/preventiv/i.test(d.tipoServico||'')||d.tipo==='inspecao')d.categoria='Preventiva';
  else d.categoria='Outros';
  if(!d.parque)d.parque=parqueDe(d.wtg);
@@ -491,7 +494,7 @@ const COR_EXTRA=['#ee7fac','#6a4ce2','#008a17','#ec4647'];
 function ajustarCats(){const extras=[...new Set(docs.map(d=>d.categoria).filter(c=>c&&!COR[c]))].sort();extras.forEach((c,i)=>COR[c]=COR_EXTRA[Object.keys(COR).length-4]||'#7a8b94');
  CATS=['Preventiva','Corretiva','MCE',...Object.keys(COR).filter(c=>!['Preventiva','Corretiva','MCE','Outros'].includes(c)),'Outros'].filter(c=>docs.some(d=>d.categoria===c)||['Preventiva','Corretiva','MCE','Outros'].includes(c))}
 const TIPO_NOME={outro:'PDF',inspecao:'Inspeção de qualidade',blade:'Auditoria de reparo de pá',om:'OM (Manusis)',rdo:'RDO de MCE',outro:'PDF'};
-const VERSAO_CACHE='v2';
+const VERSAO_CACHE='v3';
 let docs=[],rels=[],filtrados=[],atual=null,urlAtual=null,nomePasta='',ANO=new Date().getFullYear();
 const $=id=>document.getElementById(id);
 const sem=s=>semAcento(s).toLowerCase();
@@ -691,7 +694,6 @@ function desenharCurva(porMes,meta,ate){
  const u=ate-1;
  $('curva').innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Curva S">${g}
  <polyline points="${pl}" fill="none" stroke="#9fb4bf" stroke-width="2" stroke-dasharray="6 5"/>
- <text x="${x(11)}" y="${y(plan[11])+18}" text-anchor="end" font-size="11" fill="#5d7380">${plan[11]} planejado</text>
  <polyline points="${rl}" fill="none" stroke="#004a6b" stroke-width="2.5"/>${pts}
  <text x="${x(u)}" y="${y(real[u])-11}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#004a6b">${real[u]}</text>${rot}</svg>`;
 }
@@ -827,7 +829,7 @@ function abrirDoc(d,semRolar){
  if(d.erro)r.push('<span class="full" style="color:var(--verm)">Não foi possível ler este PDF (arquivo vazio ou corrompido).</span>');
  kv('Data',fmtD(d.data));kv('Tipo',d.anexo?'OM anexa':TIPO_NOME[d.tipo]);kv('Aerogerador',d.wtg);kv('Parque',d.parque);kv('OM',d.om);
  if(d.tipo==='inspecao'){kv('Nota',`${fmtN(d.nota,2)}% (${d.pontos}/${d.pontosMax})`);kv('Itens reprovados',(d.itensNao||[]).length);kv('Ações',d.nAcoes);kv('Empresa',d.empresa);kv('Equipe',d.colaboradores);
-  if((d.itensNao||[]).length)r.push(`<span class="full">Reprovados: <b>${esc(d.itensNao.map(i=>i.item).join(' · '))}</b></span>`);
+  if((d.itensNao||[]).length)r.push(`<span class="full">Reprovados: <b>${d.itensNao.map(i=>esc(i.item)+(i.obs?` <span style="font-weight:400">(${esc(i.obs)})</span>`:'')).join(' · ')}</b></span>`);
   (d.acoes||[]).forEach(a=>r.push(`<span class="full">Ação (${esc(a.status)}, prazo ${a.prazo?fmtD(new Date(a.prazo)):'–'}): <b>${esc(a.item)}</b> – ${esc(a.descricao)}</span>`))}
  if(d.tipo==='blade'){kv('Nota',`${fmtN(d.nota,2)}% (${d.pontos}/${d.pontosMax})`);kv('Pá',d.pa);kv('Categoria do dano',d.cat);kv('Modelo',d.modeloPa);kv('Método',d.metodo);kv('Período',d.dataFim?`${fmtD(d.dataConteudo)} a ${fmtD(d.dataFim)}`:null);kv('Empresa',d.empresa);kv('Equipe',d.colaboradores);
   if((d.itensNao||[]).length)r.push(`<span class="full">Reprovados: <b>${esc(d.itensNao.map(i=>i.item).join(' · '))}</b></span>`)}
