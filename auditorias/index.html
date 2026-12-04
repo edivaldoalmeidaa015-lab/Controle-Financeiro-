@@ -352,9 +352,9 @@ function analisarInspecao(L,d){
  if(m){d.pontos=+m[1];d.pontosMax=+m[2];d.nota=num(m[3])}
  m=cab.match(/\(\d+(?:,\d+)?%\)\s*(\d+)\s*A[cç][oõ]es\s*(\d+)/i);
  if(m){d.sinalizados=+m[1];d.nAcoes=+m[2]}
- m=cab.match(/(\d{2}\.\d{2}\.\d{4})\s*\/\s*([^\t]+?)\s*(?:\t|Conclu|$)/);if(m){d.dataConteudo=dataDe(m[1]);d.responsavel=m[2].trim()}
+ m=cab.match(/(\d{2}\.\d{2}\.\d{4})\s*\/\s*([^\t]+?)\s*(?:\t|Conclu|$)/);if(m){d.dataConteudo=dataDe(m[1]);d.responsavel=m[2].trim();const wc=achaWtg(m[2]);if(wc)d.wtgNome=d.wtg,d.wtg=wc}
  const w=campoMulti(L,'Wtg inspecionado');if(w){d.wtg=achaWtg(w)||d.wtg;const p=w.match(/Asa Branca\s+[IVX]+/i);if(p)d.parque=p[0]}
- d.empresa=campoMulti(L,'Empresa contratada');
+ d.empresa=campoMulti(L,'Empresa contratada')||campoMulti(L,'Empresa executante')||campoMulti(L,'Empresa execultante')||((L.map(l=>l.match(/^Empresa\s+\S+:?\t(.+)$/i)).find(Boolean)||[])[1]||'').trim()||null;
  d.colaboradores=campoMulti(L,'Colaboradores');
  const om=campo(L,'Número da OM');if(om&&+om.replace(/\D/g,''))d.om=om.replace(/\D/g,'');
  if(!d.dataConteudo){const di=campo(L,'Data de início da atividade')||campo(L,'Data da atividade');if(di)d.dataConteudo=dataDe(di)}
@@ -502,7 +502,7 @@ const CLARAS=new Set(['var(--c2)','var(--c3)','var(--c4)']);const tagCor=c=>`bac
 function ajustarCats(){const extras=[...new Set(docs.map(d=>d.categoria).filter(c=>c&&!COR[c]))].sort();extras.forEach((c,i)=>COR[c]=COR_EXTRA[Object.keys(COR).length-4]||'#6b6b6b');
  CATS=['Preventiva','Corretiva','MCE',...Object.keys(COR).filter(c=>!['Preventiva','Corretiva','MCE','Outros'].includes(c)),'Outros'].filter(c=>docs.some(d=>d.categoria===c)||['Preventiva','Corretiva','MCE','Outros'].includes(c))}
 const TIPO_NOME={outro:'PDF',inspecao:'Inspeção de qualidade',blade:'Auditoria de reparo de pá',om:'OM (Manusis)',rdo:'RDO de MCE',outro:'PDF'};
-const VERSAO_CACHE='v3';
+const VERSAO_CACHE='v5';
 let docs=[],rels=[],conta=[],filtrados=[],atual=null,urlAtual=null,nomePasta='',ANO=new Date().getFullYear();
 const $=id=>document.getElementById(id);
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -609,7 +609,7 @@ async function lerConteudos(g){
   const keep={file:d.file,mesPasta:d.mesPasta,caminho:d.caminho,nome:d.nome};
   Object.assign(d,info,keep);if(!d.wtg&&info.wtg)d.wtg=info.wtg;
   // o código do nome do arquivo manda; se não houver, vale o do conteúdo
-  const wNome=achaWtg(d.nome);if(wNome){d.wtg=wNome;d.parque=parqueDe(wNome)}
+  const wNome=achaWtg(d.nome);if(wNome&&!d.wtgNome){d.wtg=wNome;d.parque=parqueDe(wNome)}else if(d.wtgNome)d.parque=parqueDe(d.wtg)
   d.lido=true;datar(d);
   if(Date.now()-ult>700){ult=Date.now();atualizar()}
  }
@@ -628,12 +628,16 @@ function atualizar(){
  const dia=d=>d.data?d.data.toDateString():'';
  const pastaDe=c=>c.split('/').slice(0,-1).join('/');
  const relatorio=r=>!r.anexo&&r.tipo!=='om';
- docs.forEach(d=>{d.juntoCom=null;d.omDoc=null});
+ docs.forEach(d=>{d.juntoCom=null;d.omDoc=null;d.copia=false});
+ // o mesmo arquivo salvo em duas pastas (mesmo nome e tamanho) conta 1 vez só
+ const tam=d=>d.tamanho||(d.file&&d.file.size)||0;const pos=new Map(docs.map((d,i)=>[d,i]));
+ docs.forEach(d=>{if(!tam(d))return;const igual=docs.find(x=>x!==d&&!x.juntoCom&&x.nome===d.nome&&tam(x)===tam(d)&&((x.anexo?1:0)<(d.anexo?1:0)||((x.anexo?1:0)===(d.anexo?1:0)&&pos.get(x)<pos.get(d))));if(igual){d.juntoCom=igual;d.copia=true}});
  const mesDe=c=>{const p=c.split('/');const k=p.findIndex(x=>/^\s*\d{1,2}\s*[-–]\s*\D/.test(x));return k>=0?p.slice(0,k+1).join('/'):pastaDe(c)};
  const livre=r=>!r.omDoc;
  const temData=d=>!!(d.dataNome||d.dataConteudo);
  const ordem=[...docs.filter(o=>o.anexo||o.tipo==='om')].sort((a,b)=>(a.anexo?0:1)-(b.anexo?0:1)||a.caminho.localeCompare(b.caminho));
  ordem.forEach(o=>{
+  if(o.juntoCom)return;
   const m=mesDe(o.caminho);
   const rel=docs.filter(r=>r!==o&&relatorio(r)&&r.tipo!=='rdo');
   let alvo=(o.om&&rel.find(r=>r.om===o.om))
@@ -651,9 +655,9 @@ function atualizar(){
  Object.values(camp).forEach(ds=>{ds.sort((a,b)=>a.data-b.data);ds.forEach((d,i)=>d.diaCampanha=i<ds.length-1)});
  conta=rels.filter(d=>!d.diaCampanha);
  const nCamp=Object.keys(camp).length,nRdo=rels.length-conta.length+nCamp;
- const juntas=docs.length-rels.length;
+ const copias=docs.filter(d=>d.copia).length,juntas=docs.length-rels.length-copias;
  const lidos=docs.filter(d=>d.lido).length;
- $('subtitulo').textContent=`Pasta: ${nomePasta} · ${conta.length} relatórios${juntas?` (${juntas} OMs do Manusis juntadas ao relatório do SafetyCulture)`:''}${nCamp?` · MCE: ${nCamp} ${nCamp===1?'campanha':'campanhas'} (${nRdo} RDOs diários)`:''} · ${ANO}`+(lidos<docs.length?` · lendo ${lidos}/${docs.length}`:'');
+ $('subtitulo').textContent=`Pasta: ${nomePasta} · ${conta.length} relatórios${juntas?` (${juntas} OMs do Manusis juntadas ao relatório do SafetyCulture)`:''}${copias?` · ${copias} ${copias===1?'arquivo repetido':'arquivos repetidos'} em 2 pastas contado 1 vez`:''}${nCamp?` · MCE: ${nCamp} ${nCamp===1?'campanha':'campanhas'} (${nRdo} RDOs diários)`:''} · ${ANO}`+(lidos<docs.length?` · lendo ${lidos}/${docs.length}`:'');
  desenharGeral();desenharQualidade();desenharMce();filtrar();
 }
 function mesRef(){const h=new Date();return ANO<h.getFullYear()?12:ANO>h.getFullYear()?1:h.getMonth()+1}
@@ -848,9 +852,9 @@ function filtrar(){
  const termos=q.split(/\s+/).filter(Boolean);
  filtrados=docs.filter(d=>(c==='anexo'?!!d.juntoCom:!d.juntoCom&&(!c||d.categoria===c))&&(!m||d.mes==m)&&(!p||d.parque===p)&&termos.every(t=>textoBusca(d).includes(t)))
   .sort((a,b)=>a.data-b.data||a.nome.localeCompare(b.nome));
- $('contagem').textContent=`${filtrados.length} relatórios`+(q?' · a busca olha o nome e o conteúdo':'');
+ const nDias=filtrados.filter(d=>d.diaCampanha).length;$('contagem').textContent=`${filtrados.length-nDias} relatórios`+(nDias?` + ${nDias} dias de RDO da MCE`:'')+(q?' · a busca olha o nome e o conteúdo':'');
  const metaNota=+lsGet('metaNota')||90;
- $('listaRel').innerHTML=filtrados.map((d,i)=>`<div class="item${d===atual?' sel':''}" data-i="${i}"><div class="t">${esc(d.wtg?d.wtg+' · ':'')}${esc(d.assunto||d.nome)}</div><div class="i"><span class="tag" style="${d.juntoCom?'background:#404040;color:#fff':tagCor(COR[d.categoria])}">${d.juntoCom?'OM juntada':d.categoria}</span>${d.omDoc?'<span title="Tem a OM do Manusis junto">📎 OM</span>':''}<span>${fmtD(d.data)}</span>${d.tipo?`<span>${TIPO_NOME[d.tipo]}</span>`:''}${d.nota!=null&&(d.tipo==='inspecao'||d.tipo==='blade')?`<span class="pill ${d.nota>=metaNota?'ok':'al'}">${fmtN(d.nota,1)}%</span>`:''}${d.om?`<span>OM ${esc(d.om)}</span>`:''}</div></div>`).join('')||'<div class="item sb" style="cursor:default">Nada encontrado.</div>';
+ $('listaRel').innerHTML=filtrados.map((d,i)=>`<div class="item${d===atual?' sel':''}" data-i="${i}"><div class="t">${esc(d.wtg?d.wtg+' · ':'')}${esc(d.assunto||d.nome)}</div><div class="i"><span class="tag" style="${d.juntoCom?'background:#404040;color:#fff':tagCor(COR[d.categoria])}">${d.copia?'Cópia':d.juntoCom?'OM juntada':d.categoria}</span>${d.omDoc?'<span title="Tem a OM do Manusis junto">📎 OM</span>':''}<span>${fmtD(d.data)}</span>${d.tipo?`<span>${TIPO_NOME[d.tipo]}</span>`:''}${d.nota!=null&&(d.tipo==='inspecao'||d.tipo==='blade')?`<span class="pill ${d.nota>=metaNota?'ok':'al'}">${fmtN(d.nota,1)}%</span>`:''}${d.om?`<span>OM ${esc(d.om)}</span>`:''}</div></div>`).join('')||'<div class="item sb" style="cursor:default">Nada encontrado.</div>';
  $('listaRel').querySelectorAll('.item[data-i]').forEach(el=>el.onclick=()=>abrirDoc(filtrados[+el.dataset.i]));
 }
 function abrirDoc(d,semRolar){
@@ -899,7 +903,7 @@ async function mostrarPaginas(d){
  const dt=s=>{if(!s)return null;const m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})/);return m?new Date(+m[1],+m[2]-1,+m[3]):null};
  nomePasta=j.pasta;
  docs=j.docs.map(x=>{const d={...x};for(const c of['dataNome','dataConteudo','dataFim'])d[c]=dt(d[c]);(d.acoes||[]).forEach(a=>a.prazo=dt(a.prazo));d.mesPasta=mesDaPasta(d.caminho);d.lido=true;d.file=null;
-  const w=achaWtg(d.nome);if(w){d.wtg=w;d.parque=parqueDe(w)}return d});
+  const w=achaWtg(d.nome);if(w&&!d.wtgNome){d.wtg=w;d.parque=parqueDe(w)}else if(d.wtgNome)d.parque=parqueDe(d.wtg);return d});
  const m=/20\d\d/.exec(nomePasta);const anos={};docs.forEach(d=>{if(d.dataNome){const a=d.dataNome.getFullYear();anos[a]=(anos[a]||0)+1}});
  ANO=m?+m[0]:+(Object.entries(anos).sort((a,b)=>b[1]-a[1])[0]||[new Date().getFullYear()])[0];
  docs.forEach(datar);
