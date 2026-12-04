@@ -1,0 +1,8 @@
+{
+  "name": "inspecao-qualidade",
+  "productName": "Inspeção de Qualidade em Campo",
+  "version": "1.0.0",
+  "description": "Painel das inspeções de qualidade em campo",
+  "main": "main.js",
+  "private": true
+}

@@ -609,7 +609,7 @@ function datar(d){
 // ---------- ler o conteúdo dos PDFs
 async function carregarPdfJs(){
  if(window.pdfjsLib)return true;
- for(const base of[...(ONLINE?['lib/']:[]),'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/','https://unpkg.com/pdfjs-dist@3.11.174/build/']){
+ for(const base of['lib/','https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/','https://unpkg.com/pdfjs-dist@3.11.174/build/']){
   try{await new Promise((ok,er)=>{const s=document.createElement('script');s.src=base+'pdf.min.js';s.onload=ok;s.onerror=er;document.head.appendChild(s)});
    pdfjsLib.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.js';return true}catch(e){}
  }return false;
@@ -629,6 +629,7 @@ async function lerConteudos(g){
     const L=await linhasDoPdf(pdf);info=analisarPdf(L,d.caminho,pdf.numPages);info.texto=sem(L.join(' ')).slice(0,60000);pdf.destroy();
     await guardar('cache',chave,info)}catch(e){info={tipo:'outro',erro:true}}
   }
+  if((info.semTexto||info.tipo==='outro')&&EXTRAS.ocr){const o=EXTRAS.ocr[d.nome+'|'+d.file.size];if(o)info=extraInfo(o)}
   const keep={file:d.file,mesPasta:d.mesPasta,caminho:d.caminho,nome:d.nome};
   Object.assign(d,info,keep);if(!d.wtg&&info.wtg)d.wtg=info.wtg;
   // o código do nome do arquivo manda; se não houver, vale o do conteúdo
@@ -953,6 +954,10 @@ $('btAnt').onclick=()=>passo(-1);$('btProx').onclick=()=>passo(1);
 $('btNova').onclick=()=>{if(urlAtual)window.open(urlAtual,'_blank')};
 document.addEventListener('keydown',e=>{if($('aba-relatorios').classList.contains('ativo')&&!/INPUT|SELECT/.test(e.target.tagName)){if(e.key==='ArrowDown'||e.key==='ArrowRight'){passo(1);e.preventDefault()}if(e.key==='ArrowUp'||e.key==='ArrowLeft'){passo(-1);e.preventDefault()}}});
 
+// ---------- extras do app do computador (extras.json): metas e PDFs de imagem já lidos por OCR
+let EXTRAS={};
+const extraInfo=o=>{const x={...o};const dt=s=>{const m=s&&String(s).match(/^(\d{4})-(\d{2})-(\d{2})/);return m?new Date(+m[1],+m[2]-1,+m[3]):null};for(const c of['dataNome','dataConteudo','dataFim'])x[c]=dt(x[c]);(x.acoes||[]).forEach(a=>a.prazo=dt(a.prazo));return x};
+(async()=>{try{const r=await fetch('extras.json');if(!r.ok)return;EXTRAS=await r.json();if(EXTRAS.metas&&!METAS_BASE){METAS_BASE=EXTRAS.metas;if(docs.length)atualizar()}}catch(e){}})();
 // ---------- modo online: dados já lidos (dados.json) e PDFs junto do painel
 let vezPdf=0,obsPag=null;
 async function mostrarPaginas(d){
