@@ -2154,11 +2154,10 @@ var DADOS = /*__DADOS__*/null;
     var dr = document.createElement('aside'); dr.className = 'drawer'; dr.id = 'ficha'; dr.setAttribute('role', 'dialog'); dr.setAttribute('aria-modal', 'true'); dr.setAttribute('aria-label', omLabel(O.om[i]));
     var mats = '';
     if (consIni[i] >= 0) {
-      mats = '<div class="mscroll"><table class="mini empilha"><thead><tr><th>Material</th><th>Troca</th><th style="text-align:right">Qtd.</th><th style="text-align:right">Custo</th><th>Usado em</th></tr></thead><tbody>';
+      mats = '<div class="mscroll"><table class="mini empilha"><thead><tr><th>Material</th><th style="text-align:right">Qtd.</th><th style="text-align:right">Custo</th><th>Usado em</th></tr></thead><tbody>';
       for (var k = consIni[i]; k < consFim[i]; k++) {
         var p = partesMaterial(D.materiais[D.C.m[k]]);
         mats += '<tr><td>' + esc(p.nome) + (p.cod ? ' <span class="mono" style="color:var(--fg-3);font-size:.7rem">' + esc(p.cod) + '</span>' : '') + (D.C.s[k] ? ' <span class="flag">preço fora do padrão · fora do total</span>' : '') + '</td>' +
-          '<td style="white-space:nowrap" data-l="Troca"' + (D.C.tx && D.C.tx[k] ? ' title="' + esc('Texto: “' + D.C.tx[k] + '”') + '"' : '') + '>' + trocaRot(k) + '</td>' +
           '<td class="num" style="text-align:right;white-space:nowrap" data-l="Qtd.">' + fmtQ.format(D.C.q[k]) + ' ' + esc(D.C.u[k]) + '</td><td class="num" style="text-align:right;white-space:nowrap" data-l="Custo">' + fmtR2.format(D.C.v[k]) + '</td><td class="num" data-l="Usado em">' + dataBR(D.C.d[k]) + '</td></tr>';
       }
       mats += '</tbody></table></div><div style="margin-top:6px;font-size:.82rem">Total no custo: <b class="num">' + fmtR2.format(c.v) + '</b></div>';
@@ -2179,8 +2178,8 @@ var DADOS = /*__DADOS__*/null;
         '<div><span>Custo de material</span><b class="num">' + fmtR2.format(c.v) + '</b></div></div>' +
         '<section><h4>Descrição</h4><div class="dtext">' + realce(O.desc[i]) + '</div>' + (fl ? '<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">' + fl + '</div>' : '') + '</section>' +
         '<section><h4>Serviço executado</h4>' + execH + '</section>' +
-        '<section><h4>Materiais usados</h4>' + mats + '</section>' + fichaConf(i) +
-        '<section><h4>Pendências (' + pend.length + ')</h4>' + pends + '</section>' +
+        '<section><h4>Materiais consumidos</h4>' + mats + '</section>' + fichaConf(i) +
+        (pend.length ? '<section><h4>Pendências (' + pend.length + ')</h4>' + pends + '</section>' : '') +
       '</div>';
     var L = FICHA.lista, pos = L ? L.indexOf(i) : -1;
     dr.insertAdjacentHTML('beforeend', '<div class="fnav">' +
@@ -2210,23 +2209,11 @@ var DADOS = /*__DADOS__*/null;
     return '<span class="nada">material de consumo</span>';
   }
   function fichaConf(i) {
-    var O = D.O, se = SELOS[O.se[i]], C = D.C, c = conferenciaOM(i);
-    if (!c.linhas.length && !se) return '';
-    var h = '<section><h4>Conferência: serviço executado × consumo</h4>' + (se ? '<span class="selo ' + se.cls + '">' + se.ic + ' ' + se.rot + '</span><div style="font-size:.8rem;color:var(--fg-2);margin:4px 0 8px">' + esc(se.dica) + '</div>' : '');
-    if (!c.linhas.length) return h + '<div style="font-size:.84rem;color:var(--fg-2)">O serviço executado não descreve troca de peça.</div></section>';
-    h += '<div style="font-size:.84rem;margin-bottom:6px"><b style="color:var(--good)">' + c.ok + ' confirmada' + (c.ok === 1 ? '' : 's') + '</b> · <b style="color:' + (c.nao ? 'var(--bad)' : 'var(--fg-2)') + '">' + c.nao + ' não confirmada' + (c.nao === 1 ? '' : 's') + '</b></div>';
-    h += '<div class="nota-leitura">Leitura automática do texto. Antes de cobrar alguém, leia o trecho de cada linha.</div>';
-    h += '<table class="mini empilha"><thead><tr><th>Situação</th><th>Peça citada no texto</th><th>Material consumido</th><th>Trecho do serviço executado</th></tr></thead><tbody>' +
-      c.linhas.map(function (l) {
-        var r = SIT_ROT[l.sit];
-        return '<tr><td style="font-weight:600;min-width:150px"><span class="ic ' + r[0] + '">' + r[1] + '</span>' + esc(r[2]) + '</td>' +
-          '<td data-l="Peça no texto">' + (l.peca ? esc(l.peca) : '<span class="nada">—</span>') + '</td>' +
-          '<td data-l="Material consumido">' + (l.mat.length ? l.mat.map(esc).join('<br>') : '<span class="nada">—</span>') + '</td>' +
-          '<td data-l="Trecho"><span class="trecho">' + (l.tx ? '“' + esc(l.tx) + '”' : l.sit === 'semTxt' ? 'O texto não cita esta peça.' : l.sit === 'vazio' ? 'Serviço executado em branco.' : '—') + '</span></td></tr>';
-      }).join('') + '</tbody></table>';
-    var cons = []; if (consIni[i] >= 0) for (var k2 = consIni[i]; k2 < consFim[i]; k2++) if (C.cf[k2] === 2) cons.push(esc(partesMaterial(D.materiais[C.m[k2]]).nome));
-    if (cons.length) h += '<div style="font-size:.78rem;color:var(--fg-3);margin-top:6px">Material de consumo (não entra na conferência): ' + cons.join(' · ') + '</div>';
-    return h + '</section>';
+    // o que foi consumido já está em "Materiais consumidos"; aqui só as peças que o texto diz trocadas e não têm consumo lançado
+    var nao = conferenciaOM(i).linhas.filter(function (l) { return !l.mat.length && l.peca; });
+    if (!nao.length) return '';
+    return '<section><h4>Sem consumo lançado (' + nao.length + ')</h4><div style="font-size:.82rem;color:var(--fg-2);margin-bottom:6px">O serviço executado cita a troca, mas não há consumo desta peça na OM.</div>' +
+      '<ul style="margin:0;padding-left:18px;font-size:.88rem">' + nao.map(function (l) { return '<li style="margin-bottom:3px"><span style="color:var(--bad);font-weight:600">✗</span> ' + esc(l.peca) + '</li>'; }).join('') + '</ul></section>';
   }
   function g1(i) { return grupo[i] === 1; }
   function fecharFicha() { var a = $('#ficha'), b = $('#scrim'); if (a) a.remove(); if (b) b.remove(); if (ultimoFoco && ultimoFoco.focus) { try { ultimoFoco.focus(); } catch (e) {} } ultimoFoco = null; }
