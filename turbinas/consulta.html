@@ -269,11 +269,16 @@ td.mat .m1 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: ve
 .wtg:hover { z-index: 2; box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--fg); }
 .wtg.sel { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--accent); z-index: 1; }
 .wtg.dim { opacity: .3; }
-.mapa-sel { position: sticky; bottom: 10px; z-index: 5; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: var(--surface); border: 1.5px solid var(--accent); box-shadow: 0 4px 16px rgba(0, 0, 0, .15); }
-.mapa-sel .ms-t { flex: 1 1 160px; min-width: 0; font-size: .88rem; }
-body.cel .mapa-sel { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
-body.cel .mapa-sel .btn { flex: 1 1 auto; justify-content: center; }
 .mbloco { display: grid; gap: 3px; margin-bottom: 8px; }
+/* ficha da turbina (toque no mapa) */
+.tk { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tk > div { background: var(--surface-2); border-radius: 8px; padding: 10px 12px; min-width: 0; }
+.tk span { display: block; font-size: .72rem; color: var(--fg-3); }
+.tk b { display: block; font-family: var(--f-display); font-size: 1.6rem; line-height: 1.2; color: var(--fg); font-variant-numeric: tabular-nums; }
+.tk small { display: block; font-size: .72rem; color: var(--fg-2); }
+.tk .lig { color: var(--good); }
+.oml { display: flex; gap: 4px; flex-wrap: wrap; }
+@media (max-width: 480px) { .tk { gap: 6px; } .tk > div { padding: 8px; } .tk b { font-size: 1.25rem; } }
 .mbloco .ml { padding: 0 0 2px; }
 .mleg { display: flex; align-items: center; gap: 10px; font-size: .74rem; color: var(--fg-2); flex-wrap: wrap; }
 .mleg .grad { width: 150px; height: 10px; border-radius: 3px; }
@@ -404,9 +409,6 @@ body.cel .tscroll td[colspan]::before { content: none; }
 /* modo Computador numa tela estreita: o painel rola de lado dentro da própria área */
 .app-scroll { overflow-x: auto; }
 body.pc #app { min-width: 1000px; }
-/* no Celular nada passa da largura; "clip" (e não "auto") deixa a barra da turbina escolhida grudar no pé da tela */
-body.cel .app-scroll { overflow-x: clip; }
-@media (min-width: 1001px) { .app-scroll { overflow-x: clip; } }
 .viz2 { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 14px; }
 .skpis { display: flex; gap: 8px 22px; flex-wrap: wrap; }
 .skpis div { display: flex; flex-direction: column; }
@@ -889,7 +891,7 @@ var DADOS = /*__DADOS__*/null;
       '<section class="card panel" id="p-corrigir" data-pg="consumo" aria-label="Corrigir no Manusis"><div class="ph"><div><h2 data-aj="corrigir">Corrigir no Manusis</h2><p>Lançamentos que deixam o custo e o estoque errados · com os filtros do topo</p></div></div><div class="corrigir" id="c-corrigir"></div></section>' +
       '<section class="card panel" id="p-top" data-pg="top10" aria-label="Top 10 turbinas mais impactadas"><div class="ph"><div><h2 data-aj="top">Top 10 turbinas mais impactadas</h2><p>Com os filtros do topo · toque numa turbina para ver as OMs dela</p></div>' +
         '<div class="seg" id="seg-top"></div></div><div class="top10" id="c-top"></div></section>' +
-      '<section class="card panel" data-pg="inicio top10" aria-label="Mapa das turbinas"><div class="ph"><div><h2 data-aj="mapa">Mapa das turbinas</h2><p>Cada quadrado é um aerogerador, na sua posição no parque (esquema, não geográfico) · toque numa turbina para ver as OMs dela</p></div>' +
+      '<section class="card panel" data-pg="inicio top10" aria-label="Mapa das turbinas"><div class="ph"><div><h2 data-aj="mapa">Mapa das turbinas</h2><p>Cada quadrado é um aerogerador, na sua posição no parque (esquema, não geográfico) · toque para ver peças, atendimentos e falhas</p></div>' +
         '<select id="mapa-met" class="dt-in" aria-label="O que o mapa mostra"></select></div>' +
         '<div id="c-mapa"></div></section>' +
       '<section class="viz">' +
@@ -1695,7 +1697,7 @@ var DADOS = /*__DADOS__*/null;
     pend: ['Pendências registradas', [['O que é', 'Pendências do Manusis ligadas às OMs filtradas (como OM de origem ou de execução), separadas por status.'], ['Onde ver mais', 'Na tela Pendências: idade, quem tem mais abertas e a pesquisa só nas pendências.']]],
     wtg: ['Turbinas com OM', [['O que é', 'Quantas turbinas têm ao menos uma OM nos filtros, a que tem mais OMs e a média por turbina.']]],
     tempo: ['Tempo médio para fechar', [['O que é', 'Dias, em média, entre a data de abertura e a data de fechamento das OMs fechadas que entram nos filtros.'], ['Como ler', 'Quanto menor, mais rápido a equipe resolve. Compare corretivas e preventivas, e um parque com o outro (filtro Parque).'], ['O que fazer', 'Se subir de um mês para o outro, olhe as OMs em espera e os motivos (falta de peça, acesso, clima).']]],
-    mapa: ['Mapa das turbinas', [['O que é', 'Cada quadrado é um aerogerador, na sua posição no parque (é um esquema, não um mapa geográfico).'], ['Como ler', 'Quanto mais escuro, maior o valor da medida escolhida na caixa do canto (OMs, em aberto, corretivas, custo, trocas sem consumo, pendências).'], ['O que fazer', 'Toque numa turbina para filtrar o painel por ela. Turbinas escuras no meio de claras merecem uma olhada.']]],
+    mapa: ['Mapa das turbinas', [['O que é', 'Cada quadrado é um aerogerador, na sua posição no parque (é um esquema, não um mapa geográfico).'], ['Como ler', 'Quanto mais escuro, maior o valor da medida escolhida na caixa do canto (OMs, em aberto, corretivas, custo, trocas sem consumo, pendências).'], ['O que fazer', 'Toque numa turbina para abrir a ficha dela: peças substituídas (nome e código), atendimentos e falhas. Na ficha há um botão para filtrar o painel pela turbina. Turbinas escuras no meio de claras merecem uma olhada.']]],
     rank: ['Ranking de turbinas', [['O que é', 'As 15 turbinas com mais OMs nos filtros, divididas em fechadas e em aberto.'], ['Dica', 'Use "Só corretivas" para ver as que mais quebram, sem as preventivas programadas.']]],
     mes: ['Evolução mensal', [['O que é', 'Quantas OMs foram abertas em cada mês, divididas em fechadas e em aberto (situação de hoje).'], ['Como ler', 'Picos mostram meses com muita demanda (campanhas de preventiva ou muitas falhas). Laranja alto nos meses antigos = OMs esquecidas abertas.'], ['O que fazer', 'Toque num mês para filtrar o painel por ele.']]],
     mat: ['Materiais mais usados', [['O que é', 'Os materiais que mais aparecem no consumo das OMs filtradas, por número de OMs ou por custo.'], ['Dica', 'Deixe marcado "Só peças" para tirar graxa, óleo, trapo e frascos. Toque num material para ver só as OMs que o usaram.']]],
@@ -1951,34 +1953,87 @@ var DADOS = /*__DADOS__*/null;
     var grad = rampa.join(',');
     h += '<div class="mleg" style="margin-top:12px"><span><span class="vz"></span>sem registro</span><span class="num">' + fmt(0) + '</span><span class="grad" style="background:linear-gradient(90deg,' + grad + ')"></span><span class="num">' + fmt(max) + '</span>' +
       '<span style="margin-left:auto">' + esc(met.rot) + (met.pend ? ' (Pendente + Em execução)' : '') + ' · posições 01–' + mp + '</span></div>';
-    // turbina escolhida: barra que fica à vista com o número de OMs e o atalho para a lista
-    var escolhidas = Object.keys(F.ativo);
-    if (escolhidas.length) {
-      var nOM = sel ? sel.length : 0;
-      h += '<div class="mapa-sel" role="status"><span class="ms-t"><b>' + esc(escolhidas.length === 1 ? D.ativos[+escolhidas[0]] : escolhidas.length + ' turbinas') + '</b> · ' +
-        fmtN.format(nOM) + (nOM === 1 ? ' OM' : ' OMs') + ' com os filtros do topo</span>' +
-        '<button type="button" class="btn primary" data-acao="ver">Ver as OMs</button><button type="button" class="btn" data-acao="tirar">Tirar filtro</button></div>';
-    }
     el.innerHTML = h;
     el.onclick = function (e) {
-      var ac = e.target.closest('[data-acao]');
-      if (ac) {
-        if (ac.getAttribute('data-acao') === 'ver') { location.hash = '#oms'; scrollTo(0, 0); }
-        else { F.ativo = {}; UI.page = 0; atualizar(); }
-        return;
-      }
       var b = e.target.closest('.wtg'); if (!b) return;
       var k = +b.getAttribute('data-k'); esconderTip();
-      if (F.ativo[k] && Object.keys(F.ativo).length === 1) delete F.ativo[k]; else { F.ativo = {}; F.ativo[k] = 1; }
-      UI.page = 0; atualizar();
+      abrirTurbina(k);
     };
     el.onmousemove = function (e) {
       var b = e.target.closest('.wtg'); if (!b) { esconderTip(); return; }
       var k = +b.getAttribute('data-k');
       mostrarTip(e, '<b>' + esc(D.ativos[k]) + '</b> · ' + esc(D.parques[MAPA.grupos.filter(function (g) { return Object.keys(g.pos).some(function (p) { return g.pos[p] === k; }); })[0].pq]) +
-        '<br>' + esc(met.rot) + ': <b>' + fmt(v[k]) + '</b><br><span style="opacity:.75">' + (F.ativo[k] ? 'Toque para tirar o filtro' : 'Toque para filtrar esta turbina') + '</span>');
+        '<br>' + esc(met.rot) + ': <b>' + fmt(v[k]) + '</b><br><span style="opacity:.75">' + 'Toque para ver peças, atendimentos e falhas' + '</span>');
     };
     el.onmouseleave = esconderTip;
+  }
+
+  // ---------------- ficha da turbina (toque no mapa) ----------------
+  // Com os filtros do painel (período, status, tipo…), menos o de turbina.
+  // Peças substituídas = baixas de material da turbina que não são material de consumo (graxa, trapo…).
+  var GRANEL_T = /^(L|LT|LITRO|KG|G|ML|M|MT|M2|M3)$/i;
+  function abrirTurbina(k) {
+    esconderTip();
+    var O = D.O, C = D.C, oms = [], i, c;
+    for (i = 0; i < N; i++) if (O.at[i] === k && passa(i, 'ativo')) oms.push(i);
+    oms.sort(function (a, b) { return String(O.dt[b] || '').localeCompare(String(O.dt[a] || '')); });
+    var corr = 0, prev = 0, abertas = 0, comFalha = 0, fal = {}, pecas = {}, totPecas = 0, nBaixas = 0, semBaixa = [];
+    oms.forEach(function (i) {
+      var tp = D.tipos[O.tp[i]];
+      if (/corre(c)?ti/i.test(tp)) corr++; else if (/preventi/i.test(tp)) prev++;
+      if (grupo[i] === 1) abertas++;
+      if (O.fl[i].length) comFalha++;
+      O.fl[i].forEach(function (f) { var x = fal[f] || (fal[f] = { n: 0, ult: '', oms: [] }); x.n++; if ((O.dt[i] || '') > x.ult) x.ult = O.dt[i] || ''; x.oms.push(i); });
+      if (consIni[i] >= 0) for (var c = consIni[i]; c < consFim[i]; c++) {
+        if (C.cf[c] === 2) continue;
+        var p = pecas[C.m[c]] || (pecas[C.m[c]] = { m: C.m[c], q: 0, u: C.u[c], oms: [], ok: false, ult: '' });
+        p.q += C.q[c]; nBaixas++; totPecas += GRANEL_T.test(C.u[c] || '') ? 1 : C.q[c];
+        if (p.oms.indexOf(i) < 0) p.oms.push(i);
+        if (C.cf[c] === 0) p.ok = true;
+        var dd = C.d[c] || O.dt[i] || ''; if (dd > p.ult) p.ult = dd;
+      }
+      if (grupo[i] === 0) O.pi[i].forEach(function (it) { if (it[2] === 1) semBaixa.push({ nome: it[1] || D.componentes[it[0]], i: i }); });
+    });
+    var pq = ''; for (i = 0; i < N && !pq; i++) if (O.at[i] === k) pq = D.parques[O.pq[i]];
+    var omBt = function (i) { return '<button type="button" class="btn" data-om="' + i + '" style="padding:1px 6px;font-size:.72rem;white-space:nowrap">' + omLabel(O.om[i]) + '</button>'; };
+    var omLista = function (l, max) { return '<div class="oml">' + l.slice(0, max).map(omBt).join('') + (l.length > max ? '<span style="font-size:.72rem;color:var(--fg-3);align-self:center">+' + (l.length - max) + '</span>' : '') + '</div>'; };
+    var nada = function (t) { return '<div style="color:var(--fg-3);font-size:.85rem">' + t + '</div>'; };
+    var lp = Object.keys(pecas).map(function (m) { return pecas[m]; }).sort(function (a, b) { return b.oms.length - a.oms.length || b.q - a.q; });
+    var lf = Object.keys(fal).map(function (f) { fal[f].f = +f; return fal[f]; }).sort(function (a, b) { return b.n - a.n; });
+    var corpo = '<div class="tk">' +
+      '<div><span>Peças substituídas</span><b>' + fmtQ.format(totPecas) + '</b><small>' + fmtN.format(lp.length) + ' ' + (lp.length === 1 ? 'peça diferente' : 'peças diferentes') + '</small></div>' +
+      '<div><span>Atendimentos (OMs)</span><b>' + fmtN.format(oms.length) + '</b><small>' + corr + ' corr. · ' + prev + ' prev.' + (abertas ? ' · ' + abertas + ' em aberto' : '') + '</small></div>' +
+      '<div><span>Falhas</span><b>' + fmtN.format(comFalha) + '</b><small>OMs com alarme · ' + fmtN.format(lf.length) + ' ' + (lf.length === 1 ? 'tipo' : 'tipos') + '</small></div></div>';
+    // peças
+    corpo += '<section><h4>Peças substituídas (' + fmtN.format(lp.length) + ')</h4>' + (lp.length ?
+      '<div class="mscroll"><table class="mini empilha"><thead><tr><th>Peça</th><th>Código</th><th style="text-align:right">Qtd.</th><th>Última</th><th>OMs</th></tr></thead><tbody>' + lp.map(function (p) {
+        var pm = partesMaterial(D.materiais[p.m]);
+        return '<tr><td>' + esc(pm.nome) + (p.ok ? '' : ' <span class="flag" title="O serviço executado não confirma a troca desta peça">conferir</span>') + '</td>' +
+          '<td class="mono" data-l="Código" style="white-space:nowrap">' + (pm.cod ? esc(pm.cod) : '—') + '</td>' +
+          '<td class="num" data-l="Qtd." style="text-align:right;white-space:nowrap">' + fmtQ.format(p.q) + ' ' + esc(p.u || '') + '</td>' +
+          '<td class="num" data-l="Última" style="white-space:nowrap">' + dataBR(p.ult) + '</td>' +
+          '<td data-l="OMs">' + omLista(p.oms, 3) + '</td></tr>';
+      }).join('') + '</tbody></table></div>' : nada('Nenhuma baixa de peça nas OMs desta turbina.')) +
+      (semBaixa.length ? '<div style="margin-top:10px;font-size:.82rem"><b>Troca citada no serviço executado, sem baixa de material (' + semBaixa.length + '):</b>' +
+        '<ul style="margin:6px 0 0;padding-left:18px">' + semBaixa.map(function (s) { return '<li style="margin-bottom:4px">' + esc(s.nome) + ' ' + omBt(s.i) + '</li>'; }).join('') + '</ul></div>' : '') + '</section>';
+    // falhas
+    corpo += '<section><h4>Falhas (' + fmtN.format(lf.length) + ' tipos de alarme)</h4>' + (lf.length ?
+      '<div class="mscroll"><table class="mini empilha"><thead><tr><th>Alarme</th><th style="text-align:right">Vezes</th><th>Última</th><th>OMs</th></tr></thead><tbody>' + lf.map(function (x) {
+        return '<tr><td>' + esc(D.falhas[x.f]) + '</td><td class="num" data-l="Vezes" style="text-align:right">' + fmtN.format(x.n) + '</td><td class="num" data-l="Última" style="white-space:nowrap">' + dataBR(x.ult) + '</td><td data-l="OMs">' + omLista(x.oms, 3) + '</td></tr>';
+      }).join('') + '</tbody></table></div>' : nada('Nenhum código de alarme citado nas descrições das OMs.')) + '</section>';
+    // atendimentos
+    corpo += '<section><h4>Atendimentos (' + fmtN.format(oms.length) + ')</h4>' + (oms.length ?
+      '<div class="mscroll"><table class="mini empilha"><thead><tr><th>OM</th><th>Abertura</th><th>Tipo</th><th>Status</th><th>Descrição</th></tr></thead><tbody>' + oms.slice(0, 15).map(function (i) {
+        var d = String(O.desc[i] || '').replace(/\s+/g, ' ');
+        return '<tr><td>' + omBt(i) + '</td><td class="num" data-l="Abertura" style="white-space:nowrap">' + dataBR(O.dt[i]) + '</td><td data-l="Tipo">' + esc(D.tipos[O.tp[i]]) + '</td>' +
+          '<td data-l="Status"><span class="pill ' + ['f', 'a', 'c'][grupo[i]] + '">' + esc(D.status[O.st[i]]) + '</span></td><td data-l="Descrição" class="mdesc">' + esc(d.length > 110 ? d.slice(0, 109) + '…' : d) + '</td></tr>';
+      }).join('') + '</tbody></table></div>' + (oms.length > 15 ? '<div style="font-size:.8rem;color:var(--fg-3);margin-top:4px">Mostrando as 15 mais recentes.</div>' : '') : nada('Nenhuma OM desta turbina com os filtros atuais.')) +
+      '<div style="margin-top:10px"><button type="button" class="btn primary" data-ver="1">Filtrar o painel por esta turbina</button></div></section>';
+    var dr = gaveta(D.ativos[k] + (pq ? ' · ' + pq : ''), esc(D.ativosNome[k] || D.ativos[k]) + ' · com os filtros do painel (período, status, tipo)', corpo);
+    dr.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-om]'); if (b) { abrirFicha(+b.getAttribute('data-om'), oms); return; }
+      if (e.target.closest('[data-ver]')) { fecharFicha(); F.ativo = {}; F.ativo[k] = 1; UI.page = 0; atualizar(); }
+    });
   }
 
   // ---------------- pendências abertas por pessoa ----------------
