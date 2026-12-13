@@ -1,6 +1,6 @@
 // Service worker da Consulta de OMs (e do Painel de Turbinas antigo): guarda o aplicativo no aparelho para abrir sem internet.
 // Os dados das OMs não passam por aqui — ficam no IndexedDB do próprio painel.
-var CACHE = 'painel-turbinas-v63';
+var CACHE = 'painel-turbinas-v64';
 var ARQUIVOS = ['./', './index.html', './consulta.html', './consulta-dados.js', './modelo.js', './vendor/xlsx.mini.min.js',
   './manifest.webmanifest', './icone-192.png', './icone-512.png', './icone-180.png'];
 
