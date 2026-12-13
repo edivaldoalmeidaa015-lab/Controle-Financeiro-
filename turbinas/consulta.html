@@ -269,6 +269,10 @@ td.mat .m1 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: ve
 .wtg:hover { z-index: 2; box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--fg); }
 .wtg.sel { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--accent); z-index: 1; }
 .wtg.dim { opacity: .3; }
+.mapa-sel { position: sticky; bottom: 10px; z-index: 5; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: var(--surface); border: 1.5px solid var(--accent); box-shadow: 0 4px 16px rgba(0, 0, 0, .15); }
+.mapa-sel .ms-t { flex: 1 1 160px; min-width: 0; font-size: .88rem; }
+body.cel .mapa-sel { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+body.cel .mapa-sel .btn { flex: 1 1 auto; justify-content: center; }
 .mbloco { display: grid; gap: 3px; margin-bottom: 8px; }
 .mbloco .ml { padding: 0 0 2px; }
 .mleg { display: flex; align-items: center; gap: 10px; font-size: .74rem; color: var(--fg-2); flex-wrap: wrap; }
@@ -400,6 +404,9 @@ body.cel .tscroll td[colspan]::before { content: none; }
 /* modo Computador numa tela estreita: o painel rola de lado dentro da própria área */
 .app-scroll { overflow-x: auto; }
 body.pc #app { min-width: 1000px; }
+/* no Celular nada passa da largura; "clip" (e não "auto") deixa a barra da turbina escolhida grudar no pé da tela */
+body.cel .app-scroll { overflow-x: clip; }
+@media (min-width: 1001px) { .app-scroll { overflow-x: clip; } }
 .viz2 { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 14px; }
 .skpis { display: flex; gap: 8px 22px; flex-wrap: wrap; }
 .skpis div { display: flex; flex-direction: column; }
@@ -882,7 +889,7 @@ var DADOS = /*__DADOS__*/null;
       '<section class="card panel" id="p-corrigir" data-pg="consumo" aria-label="Corrigir no Manusis"><div class="ph"><div><h2 data-aj="corrigir">Corrigir no Manusis</h2><p>Lançamentos que deixam o custo e o estoque errados · com os filtros do topo</p></div></div><div class="corrigir" id="c-corrigir"></div></section>' +
       '<section class="card panel" id="p-top" data-pg="top10" aria-label="Top 10 turbinas mais impactadas"><div class="ph"><div><h2 data-aj="top">Top 10 turbinas mais impactadas</h2><p>Com os filtros do topo · toque numa turbina para ver as OMs dela</p></div>' +
         '<div class="seg" id="seg-top"></div></div><div class="top10" id="c-top"></div></section>' +
-      '<section class="card panel" data-pg="inicio top10" aria-label="Mapa das turbinas"><div class="ph"><div><h2 data-aj="mapa">Mapa das turbinas</h2><p>Cada quadrado é um aerogerador, na sua posição no parque (esquema, não geográfico) · toque para filtrar a turbina</p></div>' +
+      '<section class="card panel" data-pg="inicio top10" aria-label="Mapa das turbinas"><div class="ph"><div><h2 data-aj="mapa">Mapa das turbinas</h2><p>Cada quadrado é um aerogerador, na sua posição no parque (esquema, não geográfico) · toque numa turbina para ver as OMs dela</p></div>' +
         '<select id="mapa-met" class="dt-in" aria-label="O que o mapa mostra"></select></div>' +
         '<div id="c-mapa"></div></section>' +
       '<section class="viz">' +
@@ -1944,8 +1951,22 @@ var DADOS = /*__DADOS__*/null;
     var grad = rampa.join(',');
     h += '<div class="mleg" style="margin-top:12px"><span><span class="vz"></span>sem registro</span><span class="num">' + fmt(0) + '</span><span class="grad" style="background:linear-gradient(90deg,' + grad + ')"></span><span class="num">' + fmt(max) + '</span>' +
       '<span style="margin-left:auto">' + esc(met.rot) + (met.pend ? ' (Pendente + Em execução)' : '') + ' · posições 01–' + mp + '</span></div>';
+    // turbina escolhida: barra que fica à vista com o número de OMs e o atalho para a lista
+    var escolhidas = Object.keys(F.ativo);
+    if (escolhidas.length) {
+      var nOM = sel ? sel.length : 0;
+      h += '<div class="mapa-sel" role="status"><span class="ms-t"><b>' + esc(escolhidas.length === 1 ? D.ativos[+escolhidas[0]] : escolhidas.length + ' turbinas') + '</b> · ' +
+        fmtN.format(nOM) + (nOM === 1 ? ' OM' : ' OMs') + ' com os filtros do topo</span>' +
+        '<button type="button" class="btn primary" data-acao="ver">Ver as OMs</button><button type="button" class="btn" data-acao="tirar">Tirar filtro</button></div>';
+    }
     el.innerHTML = h;
     el.onclick = function (e) {
+      var ac = e.target.closest('[data-acao]');
+      if (ac) {
+        if (ac.getAttribute('data-acao') === 'ver') { location.hash = '#oms'; scrollTo(0, 0); }
+        else { F.ativo = {}; UI.page = 0; atualizar(); }
+        return;
+      }
       var b = e.target.closest('.wtg'); if (!b) return;
       var k = +b.getAttribute('data-k'); esconderTip();
       if (F.ativo[k] && Object.keys(F.ativo).length === 1) delete F.ativo[k]; else { F.ativo = {}; F.ativo[k] = 1; }
