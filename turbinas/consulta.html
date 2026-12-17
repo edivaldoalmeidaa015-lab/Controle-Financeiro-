@@ -430,6 +430,8 @@ body.pc #app { min-width: 1000px; }
 .cal-g .cd.entre { background: var(--accent-soft); border-radius: 0; }
 .cal-g .cd.borda { box-shadow: inset 0 0 0 1.5px var(--accent); }
 .cal-g .cd.hoje { font-weight: 700; color: var(--accent); }
+/* domingos em vermelho */
+.cal-g .cw.dom, .cal-g .cd.dom { color: var(--bad); }
 .cal-g .cd.on { background: var(--accent); color: var(--surface); font-weight: 700; }
 .cal-g .cd:disabled { opacity: .3; cursor: default; }
 .cal .foot { margin: 0 -10px; }
@@ -769,7 +771,7 @@ var DADOS = /*__DADOS__*/null;
       var anos = ''; for (var y = y0; y <= y1; y++) anos += '<option value="' + y + '"' + (y === vy ? ' selected' : '') + '>' + y + '</option>';
       var meses = MESES_NOME.map(function (n, k) { return '<option value="' + k + '"' + (k === vm ? ' selected' : '') + '>' + n + '</option>'; }).join('');
       var ini = new Date(vy, vm, 1).getDay(), dias = new Date(vy, vm + 1, 0).getDate(), hoje = new Date(), hIso = isoDe(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
-      var g = SEMANA.map(function (d) { return '<span class="cw">' + d + '</span>'; }).join('');
+      var g = SEMANA.map(function (d, k) { return '<span class="cw' + (k === 0 ? ' dom' : '') + '">' + d + '</span>'; }).join('');
       for (var b = 0; b < ini; b++) g += '<span></span>';
       for (var d = 1; d <= dias; d++) {
         var iso = isoDe(vy, vm, d), cls = 'cd';
@@ -777,6 +779,7 @@ var DADOS = /*__DADOS__*/null;
         else if (F.de && F.ate && iso > F.de && iso < F.ate) cls += ' entre';
         else if (iso === F.de || iso === F.ate) cls += ' borda';
         if (iso === hIso) cls += ' hoje';
+        if ((ini + d - 1) % 7 === 0) cls += ' dom';
         var fora = (qual === 'ate' && F.de && iso < F.de) || (qual === 'de' && F.ate && iso > F.ate);
         g += '<button type="button" class="' + cls + '" data-d="' + iso + '"' + (fora ? ' disabled' : '') + '>' + d + '</button>';
       }
