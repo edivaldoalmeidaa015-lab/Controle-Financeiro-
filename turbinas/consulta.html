@@ -502,12 +502,13 @@ var DADOS = /*__DADOS__*/null;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function norm(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
   function omLabel(n) { return 'OM ' + String(n).padStart(5, '0'); }
-  // PDF da preventiva: fica no Google Drive do usuário (nunca no app nem no GitHub); o botão abre a busca
-  // do número da OM no Drive, com e sem os zeros da frente (ex.: 1565 e 01565), no celular e no computador
+  // PDF da preventiva: fica no OneDrive/SharePoint da empresa (nunca no app nem no GitHub); o botão abre a busca
+  // do Microsoft 365 pelo número da OM, com e sem os zeros da frente (ex.: 1565 e 01565), no celular e no computador.
+  // A busca só mostra o que a conta logada pode ver.
   function linkPdf(n) {
     var cru = String(n).replace(/^0+/, ''), cheio = String(n).padStart(5, '0');
     var q = cru === cheio ? cru : cru + ' OR ' + cheio;
-    return '<a class="btn pdf-om" href="https://drive.google.com/drive/search?q=' + encodeURIComponent(q) + '" target="_blank" rel="noopener">📄 Abrir PDF da preventiva</a>';
+    return '<a class="btn pdf-om" href="https://www.office.com/search?q=' + encodeURIComponent(q) + '" target="_blank" rel="noopener">📄 Abrir PDF da preventiva</a>';
   }
   function dataBR(iso) { return iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : '—'; }
   function compacto(v) {
