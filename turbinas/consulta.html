@@ -133,6 +133,8 @@ body:not([data-tela="inicio"]) .viz, body:not([data-tela="inicio"]) .viz2 { grid
 body:not([data-tela="inicio"]) .viz .p-mes { grid-column: auto; order: 0; }
 /* didático: botão "?" e leitura rápida */
 .ajuda { border: 1px solid var(--line); background: var(--surface); color: var(--accent); width: 22px; height: 22px; border-radius: 50%; font-weight: 700; font-size: .78rem; line-height: 1; padding: 0; display: inline-grid; place-items: center; vertical-align: 2px; margin-left: 6px; flex: none; }
+.pdf-om { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; text-decoration: none; font-weight: 600; }
+body.cel .pdf-om { display: flex; justify-content: center; }
 .ajuda:hover { background: var(--accent); color: var(--surface); }
 /* painel limpo: sem frases explicativas, botões "?" e avisos repetidos (a ajuda fica em "Como usar") */
 .ph p:not(#atras-sub), #pg-p, .ajuda, .kpi .k-exp, .kpi .warn { display: none !important; }
@@ -500,6 +502,13 @@ var DADOS = /*__DADOS__*/null;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function norm(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
   function omLabel(n) { return 'OM ' + String(n).padStart(5, '0'); }
+  // PDF da preventiva: fica no Google Drive do usuário (nunca no app nem no GitHub); o botão abre a busca
+  // do número da OM no Drive, com e sem os zeros da frente (ex.: 1565 e 01565), no celular e no computador
+  function linkPdf(n) {
+    var cru = String(n).replace(/^0+/, ''), cheio = String(n).padStart(5, '0');
+    var q = cru === cheio ? cru : cru + ' OR ' + cheio;
+    return '<a class="btn pdf-om" href="https://drive.google.com/drive/search?q=' + encodeURIComponent(q) + '" target="_blank" rel="noopener">📄 Abrir PDF da preventiva</a>';
+  }
   function dataBR(iso) { return iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : '—'; }
   function compacto(v) {
     if (v >= 1e6) return 'R$ ' + (v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + ' mi';
@@ -2184,6 +2193,7 @@ var DADOS = /*__DADOS__*/null;
         '<div><span>Data de abertura</span>' + dataBR(O.dt[i]) + '</div>' +
         '<div><span>Tipo de serviço</span>' + esc(D.tipos[O.tp[i]]) + '</div>' +
         '<div><span>Custo de material</span><b class="num">' + fmtR2.format(c.v) + '</b></div></div>' +
+        (/preventi/i.test(D.tipos[O.tp[i]] || '') ? linkPdf(O.om[i]) : '') +
         '<section><h4>Descrição</h4><div class="dtext">' + realce(O.desc[i]) + '</div>' + (fl ? '<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">' + fl + '</div>' : '') + '</section>' +
         '<section><h4>Serviço executado</h4>' + execH + '</section>' +
         '<section><h4>Materiais consumidos</h4>' + mats + '</section>' + fichaConf(i) +
@@ -2245,7 +2255,7 @@ var DADOS = /*__DADOS__*/null;
     'th,td{border:1px solid #ccc;padding:4px 6px;text-align:left;vertical-align:top;font-size:11px}th{background:#eef3f5}' +
     '.kv{display:flex;flex-wrap:wrap;gap:6px 18px}.kv span{display:block;color:#666;font-size:10px}' +
     '.entry{border-left:3px solid #ccc;padding-left:8px;margin-bottom:8px}.entry .eh{font-weight:600;color:#333;font-size:11px}' +
-    'p{margin:0;white-space:pre-wrap}button,.ajuda,.fnav{display:none!important}mark{background:none;font-weight:700}' +
+    'p{margin:0;white-space:pre-wrap}button,.ajuda,.fnav,.pdf-om{display:none!important}mark{background:none;font-weight:700}' +
     '.pill,.selo{border:1px solid #999;border-radius:3px;padding:0 4px}tr{page-break-inside:avoid}@page{margin:12mm}';
   function conteudoImpressao(tipo) {
     var hoje = new Date().toLocaleString('pt-BR');
