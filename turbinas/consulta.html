@@ -58,7 +58,8 @@
   --shadow: 0 1px 2px rgba(0, 0, 0, .3); color-scheme: dark;
 }
 * { box-sizing: border-box; }
-body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 14px; line-height: 1.45; }
+html { font-size: 17.5px; } /* letras maiores (antes 16px) */
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 16px; line-height: 1.45; }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--surface); }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -118,12 +119,14 @@ main { display: grid; gap: 14px; padding-block: 14px 40px; }
 .nav { display: flex; gap: 4px; padding-block: 0 8px; overflow-x: auto; }
 .nav a { display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; border-radius: 8px; color: var(--fg-2); text-decoration: none; font-weight: 600; font-size: .86rem; white-space: nowrap; border: 1px solid transparent; }
 .nav a svg { width: 19px; height: 19px; flex: none; }
+.nav-ic { font-size: 1.25rem; line-height: 1; flex: none; }
 .nav a:hover { color: var(--accent); background: var(--accent-soft); }
 .nav a[aria-current="page"] { color: var(--surface); background: var(--accent); }
 body.cel .nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -2px 10px rgba(0, 0, 0, .08);
   justify-content: space-around; gap: 0; padding: 4px max(4px, env(safe-area-inset-right, 0px)) calc(4px + env(safe-area-inset-bottom, 0px)) max(4px, env(safe-area-inset-left, 0px)); }
-body.cel .nav a { flex-direction: column; gap: 2px; padding: 6px 4px; font-size: .68rem; flex: 1; justify-content: center; border-radius: 6px; }
+body.cel .nav a { flex-direction: column; gap: 2px; padding: 6px 2px; font-size: .7rem; flex: 1; justify-content: center; border-radius: 6px; }
 body.cel .nav a svg { width: 22px; height: 22px; }
+body.cel .nav-ic { font-size: 1.45rem; }
 body.cel .nav a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); }
 body.cel .app-scroll { padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
 body:not([data-tela="inicio"]) .viz, body:not([data-tela="inicio"]) .viz2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
@@ -131,6 +134,8 @@ body:not([data-tela="inicio"]) .viz .p-mes { grid-column: auto; order: 0; }
 /* didático: botão "?" e leitura rápida */
 .ajuda { border: 1px solid var(--line); background: var(--surface); color: var(--accent); width: 22px; height: 22px; border-radius: 50%; font-weight: 700; font-size: .78rem; line-height: 1; padding: 0; display: inline-grid; place-items: center; vertical-align: 2px; margin-left: 6px; flex: none; }
 .ajuda:hover { background: var(--accent); color: var(--surface); }
+/* painel limpo: sem frases explicativas, botões "?" e avisos repetidos (a ajuda fica em "Como usar") */
+.ph p:not(#atras-sub), #pg-p, .ajuda, .kpi .k-exp, .kpi .warn { display: none !important; }
 .brand .ajuda-geral { border: 1px solid var(--line); background: var(--surface); color: var(--accent); border-radius: 999px; padding: 3px 10px; font-size: .78rem; font-weight: 600; white-space: nowrap; }
 .aj h4 { margin: 0 0 4px; font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--label); }
 .aj p, .aj li { margin: 0; font-size: .92rem; line-height: 1.55; max-width: 62ch; }
@@ -469,11 +474,11 @@ body.pc #app { min-width: 1000px; }
   <div class="wrap filters" id="filtros"></div>
   <div class="wrap active-bar" id="ativos"></div>
   <nav class="wrap nav" id="nav" aria-label="Telas do painel">
-    <a href="#inicio" data-pg="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Início</a>
-    <a href="#oms" data-pg="oms"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 10h6M9 14h6M9 18h4"/></svg>OMs</a>
-    <a href="#consumo" data-pg="consumo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>Consumo</a>
-    <a href="#pendencias" data-pg="pendencias"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h12l-2 4 2 4H5"/></svg>Pendências</a>
-    <a href="#top10" data-pg="top10"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/></svg>Top 10</a>
+    <a href="#inicio" data-pg="inicio"><span class="nav-ic" aria-hidden="true">🏠</span>Início</a>
+    <a href="#oms" data-pg="oms"><span class="nav-ic" aria-hidden="true">📋</span>OMs</a>
+    <a href="#consumo" data-pg="consumo"><span class="nav-ic" aria-hidden="true">📦</span>Consumo</a>
+    <a href="#pendencias" data-pg="pendencias"><span class="nav-ic" aria-hidden="true">🚩</span>Pendências</a>
+    <a href="#top10" data-pg="top10"><span class="nav-ic" aria-hidden="true">🏆</span>Top 10</a>
   </nav>
 </header>
 
@@ -994,7 +999,7 @@ var DADOS = /*__DADOS__*/null;
     pk.forEach(function (p) { var s = D.statusPend[D.P.st[p]]; ps[s] = (ps[s] || 0) + 1; });
     $('#k-pend').innerHTML = '<span class="k-lab">Pendências registradas<button type="button" class="ajuda" data-ajk="pend" aria-label="O que é isso?">?</button></span><span class="k-val">' + fmtN.format(pk.length) + '</span>' +
       '<span class="k-sub">' + Object.keys(ps).sort(function (a, b) { return ps[b] - ps[a]; }).map(function (s) { return '<span><b class="num">' + fmtN.format(ps[s]) + '</b> ' + esc(s.toLowerCase()) + '</span>'; }).join('') + '</span>' +
-      '<span class="k-sub" style="font-size:.74rem;color:var(--fg-3)">Ligadas às OMs filtradas (OM de origem ou de execução) · ' + fmtN.format(D.P.n.length) + ' na planilha</span>';
+      '<span class="k-sub k-exp" style="font-size:.74rem;color:var(--fg-3)">Ligadas às OMs filtradas (OM de origem ou de execução) · ' + fmtN.format(D.P.n.length) + ' na planilha</span>';
     var tf = { n: 0, s: 0, c: [0, 0], p: [0, 0] };
     sel.forEach(function (i) {
       if (grupo[i] !== 0 || !D.O.dt[i] || !D.O.df[i]) return;
@@ -1006,7 +1011,7 @@ var DADOS = /*__DADOS__*/null;
     var md = function (a) { return a[1] ? fmtN.format(Math.round(a[0] / a[1])) + ' dias' : '—'; };
     $('#k-tempo').innerHTML = '<span class="k-lab">Tempo médio para fechar<button type="button" class="ajuda" data-ajk="tempo" aria-label="O que é isso?">?</button></span><span class="k-val">' + (tf.n ? fmtN.format(Math.round(tf.s / tf.n)) : '—') + ' <span style="font-size:1rem;font-weight:500">dias</span></span>' +
       '<span class="k-sub"><span>Corretivas: <b>' + md(tf.c) + '</b></span><span>Preventivas: <b>' + md(tf.p) + '</b></span></span>' +
-      '<span class="k-sub" style="font-size:.74rem;color:var(--fg-3)">Da abertura ao fechamento, nas ' + fmtN.format(tf.n) + ' OMs fechadas filtradas</span>';
+      '<span class="k-sub k-exp" style="font-size:.74rem;color:var(--fg-3)">Da abertura ao fechamento, nas ' + fmtN.format(tf.n) + ' OMs fechadas filtradas</span>';
     var wk = Object.keys(wtg), top = wk.sort(function (a, b) { return wtg[b] - wtg[a]; })[0];
     $('#k-wtg').innerHTML = '<span class="k-lab">Turbinas com OM<button type="button" class="ajuda" data-ajk="wtg" aria-label="O que é isso?">?</button></span><span class="k-val">' + fmtN.format(wk.length) + '</span>' +
       '<span class="k-sub">' + (top !== undefined ? '<span>Mais OMs: <b>' + esc(D.ativos[top]) + '</b> (' + fmtN.format(wtg[top]) + ')</span>' : '<span>—</span>') + '</span>' +
