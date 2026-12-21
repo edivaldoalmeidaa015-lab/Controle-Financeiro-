@@ -284,6 +284,10 @@ td.mat .m1 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: ve
 .tk b { display: block; font-family: var(--f-display); font-size: 1.6rem; line-height: 1.2; color: var(--fg); font-variant-numeric: tabular-nums; }
 .tk small { display: block; font-size: .72rem; color: var(--fg-2); }
 .tk .lig { color: var(--good); }
+.rel { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 320px; overflow-y: auto; }
+.rel li { background: var(--surface-2); border-radius: 8px; padding: 8px 10px; min-width: 0; }
+.rel a { display: block; color: var(--accent, var(--fg)); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.rel small { display: block; font-size: .75rem; color: var(--fg-3); margin-top: 2px; }
 .oml { display: flex; gap: 4px; flex-wrap: wrap; }
 @media (max-width: 480px) { .tk { gap: 6px; } .tk > div { padding: 8px; } .tk b { font-size: 1.25rem; } }
 .mbloco .ml { padding: 0 0 2px; }
@@ -2039,6 +2043,15 @@ var DADOS = /*__DADOS__*/null;
       '<div class="mscroll"><table class="mini empilha"><thead><tr><th>Alarme</th><th style="text-align:right">Vezes</th><th>Última</th><th>OMs</th></tr></thead><tbody>' + lf.map(function (x) {
         return '<tr><td>' + esc(D.falhas[x.f]) + '</td><td class="num" data-l="Vezes" style="text-align:right">' + fmtN.format(x.n) + '</td><td class="num" data-l="Última" style="white-space:nowrap">' + dataBR(x.ult) + '</td><td data-l="OMs">' + omLista(x.oms, 3) + '</td></tr>';
       }).join('') + '</tbody></table></div>' : nada('Nenhum código de alarme citado nas descrições das OMs.')) + '</section>';
+    // relatórios em PDF (índice carregado pela pessoa)
+    var RR = D.R, rel = [];
+    if (RR && RR.at) for (i = 0; i < RR.at.length; i++) if (RR.at[i] === D.ativos[k]) rel.push(i);
+    if (rel.length) {
+      rel.sort(function (a, b) { return String(RR.dt[b]).localeCompare(String(RR.dt[a])); });
+      corpo += '<section><h4>Relatórios (' + fmtN.format(rel.length) + ')</h4><ul class="rel">' + rel.map(function (j) {
+        return '<li><a href="' + esc(RR.url[j]) + '" target="_blank" rel="noopener">📄 ' + esc(RR.nm[j].replace(/\.pdf$/i, '')) + '</a><small>' + dataBR(RR.dt[j]) + (RR.tp[j] ? ' · ' + esc(RR.tp[j]) : '') + '</small></li>';
+      }).join('') + '</ul></section>';
+    }
     // atendimentos
     corpo += '<section><h4>Atendimentos (' + fmtN.format(oms.length) + ')</h4>' + (oms.length ?
       '<div class="mscroll"><table class="mini empilha"><thead><tr><th>OM</th><th>Abertura</th><th>Tipo</th><th>Status</th><th>Descrição</th></tr></thead><tbody>' + oms.slice(0, 15).map(function (i) {
@@ -2446,7 +2459,7 @@ var DADOS = /*__DADOS__*/null;
       (podeSomar ? '<button type="button" class="btn" data-m="somar"><b>Somar arquivos à base</b><span>Junta os arquivos novos (ex.: o mês que passou) ' + (BASE.arquivos.length === 1 ? 'ao arquivo já guardado' : 'aos ' + BASE.arquivos.length + ' já guardados') + '. A OM, a pendência e o consumo mais novos prevalecem.</span></button>' : '') +
       '<button type="button" class="btn" data-m="novo"><b>' + (podeSomar ? 'Começar do zero' : 'Escolher planilhas') + '</b><span>A base passa a ser só os arquivos escolhidos agora. Escolha juntos os de OMs, consumo e pendências (e de todos os anos).</span></button>' +
       (BASE ? '<button type="button" class="btn" data-m="apagar"><b>Apagar a base deste aparelho</b><span>Remove as planilhas guardadas aqui.</span></button>' : '') +
-      '</div><p class="nota">Aceita a exportação do Manusis (.xlsx ou o .zip baixado) e a base única. A leitura é feita só neste aparelho; nada é enviado.</p>';
+      '</div><p class="nota">Aceita a exportação do Manusis (.xlsx ou o .zip baixado), a base única e o índice de relatórios. A leitura é feita só neste aparelho; nada é enviado.</p>';
     var dr = gaveta('Atualizar base', 'Base atual: ' + fmtN.format(D.O.om.length) + ' OMs, de ' + dataBR(D.periodo[0]) + ' a ' + dataBR(D.periodo[1]), corpo);
     dr.addEventListener('click', function (e) {
       var b = e.target.closest('[data-m]'); if (!b) return;

@@ -283,7 +283,7 @@
   }
 
   // ---- leitura -------------------------------------------------------------------------
-  var linhasOM = {}, linhasCons = {}, linhasPend = {};
+  var linhasOM = {}, linhasCons = {}, linhasPend = {}, linhasRel = {};
   livros.forEach(function (wb) {
     wb.SheetNames.forEach(function (nome) {
       var rows = XLSX.utils.sheet_to_json(wb.Sheets[nome], { defval: null, raw: true });
@@ -294,6 +294,8 @@
         rows.forEach(function (r) { var n = numOM(r['Ordem de manutenção']); if (n) (porOM[n] = porOM[n] || []).push(r); });
         Object.keys(porOM).forEach(function (n) { linhasCons[n] = porOM[n]; });
       } else if (/^Pend/i.test(nome)) rows.forEach(function (r) { var n = texto(r['Número']); if (n) linhasPend[n] = r; });
+      // índice de relatórios em PDF (turbina, data, tipo, nome, link): fica só no aparelho
+      else if (/^Relat/i.test(nome)) rows.forEach(function (r) { var u = texto(r['Link']); if (/^https:\/\//i.test(u)) linhasRel[u] = r; });
     });
   });
   var nums = Object.keys(linhasOM).map(Number).sort(function (a, b) { return a - b; });
@@ -526,6 +528,13 @@
     P.eq.push(texto(r['Equipe da OM de execução']) || texto(r['Equipe da OM de origem']));
   });
 
+  var R = { at: [], dt: [], tp: [], nm: [], url: [] };
+  Object.keys(linhasRel).forEach(function (u) {
+    var r = linhasRel[u], d = r['Data'];
+    d = typeof d === 'number' ? new Date(Math.round((d - 25569) * 864e5)).toISOString().slice(0, 10) : (dataISO(d) || texto(d).slice(0, 10));
+    R.at.push(texto(r['Turbina'])); R.dt.push(d); R.tp.push(texto(r['Tipo'])); R.nm.push(texto(r['Nome'])); R.url.push(u);
+  });
+
   var datas = O.dt.filter(Boolean).sort();
   var D = {
     regras: REGRAS,
@@ -534,7 +543,7 @@
     status: dStatus.lista, parques: dParque.lista, ativos: dAtivo.lista,
     ativosNome: dAtivo.lista.map(function (a) { return dAtivoNome[a] || a; }),
     tipos: dTipo.lista, falhas: falhas.rotulos, componentes: COMP, materiais: dMat.lista, statusPend: dStPend.lista,
-    O: O, C: C, P: P
+    O: O, C: C, P: P, R: R
   };
     var resumo = { oms: O.om.length, consumo: C.o.length, suspeitos: C.s.reduce(function (a, b) { return a + b; }, 0), pendencias: P.n.length, periodo: D.periodo };
     return { D: D, resumo: resumo };
@@ -542,7 +551,7 @@
 
   /** Abas que a planilha tem: para avisar quando o arquivo não é do Manusis. */
   function abasReconhecidas(wb) {
-    return wb.SheetNames.filter(function (n) { return /^Ordens de manuten|^Consumo de materiais|^Pend/i.test(n); });
+    return wb.SheetNames.filter(function (n) { return /^Ordens de manuten|^Consumo de materiais|^Pend|^Relat/i.test(n); });
   }
 
   return { montar: montar, abasReconhecidas: abasReconhecidas, trocaNoTexto: trocaNoTexto, REGRAS: REGRAS };
