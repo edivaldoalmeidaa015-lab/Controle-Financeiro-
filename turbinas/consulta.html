@@ -2312,22 +2312,35 @@ var DADOS = /*__DADOS__*/null;
       } catch (e) { erro(e); }
     });
   }
-  function lerGuardado() {
-    var banco = abrirBanco().then(function (db) {
+  var FALHOU = {};
+  function lerGuardado(tentativa) {
+    // o prazo vale só para ABRIR o banco (em alguns navegadores ele nunca responde);
+    // a leitura da base em si não tem prazo: no celular, uma base grande leva vários segundos
+    // e desistir antes fazia o app pedir as planilhas de novo, com a base ainda guardada
+    var aberto = Promise.race([abrirBanco(), new Promise(function (ok, erro) { setTimeout(function () { erro(new Error('sem resposta')); }, 10000); })]);
+    return aberto.then(function (db) {
       return new Promise(function (ok) {
         var req = db.transaction('base', 'readonly').objectStore('base').get('atual');
         req.onsuccess = function () { ok(req.result || null); };
-        req.onerror = function () { ok(null); };
+        req.onerror = function () { ok(FALHOU); };
       });
-    }).catch(function () { return null; });
-    return Promise.race([banco, new Promise(function (ok) { setTimeout(function () { ok(null); }, 3000); })]);
+    }).catch(function () { return FALHOU; }).then(function (g) {
+      // leitura falhou (celular ocupado ou sem memória): tenta mais duas vezes antes de pedir as planilhas
+      if (g !== FALHOU) return g;
+      if ((tentativa || 0) >= 2) return null;
+      return new Promise(function (ok) { setTimeout(ok, 1500); }).then(function () { return lerGuardado((tentativa || 0) + 1); });
+    });
   }
   function guardar(obj) {
     return abrirBanco().then(function (db) {
       return new Promise(function (ok, erro) {
         var tx = db.transaction('base', 'readwrite');
         if (obj) tx.objectStore('base').put(obj, 'atual'); else tx.objectStore('base').delete('atual');
-        tx.oncomplete = function () { ok(true); };
+        tx.oncomplete = function () {
+          // pede ao celular para não apagar a base quando faltar espaço
+          try { if (obj && navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+          ok(true);
+        };
         tx.onerror = tx.onabort = function () { erro(tx.error); };
       });
     }).catch(function () { return false; });
@@ -2470,7 +2483,11 @@ var DADOS = /*__DADOS__*/null;
   }
   function comecar() {
     var usarGuardado = function (alt) {
-      return lerGuardado().then(function (g) {
+      progresso('Abrindo a base guardada neste aparelho…');
+      // com dados de reserva (painel com dados embutidos), não fica esperando o banco do aparelho
+      var leitura = alt ? Promise.race([lerGuardado(2), new Promise(function (ok) { setTimeout(function () { ok(null); }, 4000); })]) : lerGuardado();
+      return leitura.then(function (g) {
+        progresso(null);
         if (g && g.D && maisNovo(g.D, alt)) {
           // base guardada com regras antigas de conferência: relê as planilhas guardadas com as regras novas
           if (window.ConsultaDados && window.XLSX && window.ModeloTurbinas && g.D.regras !== ConsultaDados.REGRAS && g.arquivos && g.arquivos.length) return relerBase(g);
