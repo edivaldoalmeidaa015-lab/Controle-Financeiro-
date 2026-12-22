@@ -5,6 +5,8 @@
  * Uso: node gerar-consulta.js <planilhas .xlsx> <saida.html> [--json=dados.json]
  *      [--logo=simbolo.png --logo-nome="Nome da empresa"] [--logo-completo=logo-horizontal.png]
  *      (o símbolo vira o ícone da aba; o logo completo, se houver, vai no cabeçalho; ficam só no HTML gerado)
+ *      [--senha-rel=arquivo.txt]  (embute a senha dos relatórios automáticos: o HTML gerado não pede senha;
+ *      use só em arquivos que não vão para o repositório)
  *
  * Aceita a base única (abas "Ordens de manutenção", "Consumo de materiais" e "Pendências")
  * ou as três exportações do Manusis separadas, de um ou vários anos. Tudo é cruzado pelo
@@ -51,6 +53,10 @@ var modelo = fs.readFileSync(path.join(__dirname, '..', 'consulta.html'), 'utf8'
 });
 // manifesto e service worker só valem no site (GitHub Pages)
 modelo = modelo.replace(/<!--PWA-->[\s\S]*?<!--\/PWA-->/g, '');
+if (opc['senha-rel']) {
+  var senhaRel = fs.readFileSync(opc['senha-rel'], 'utf8').trim();
+  modelo = modelo.replace('<script>', function () { return '<script>window.REL_SENHA_EMB = ' + JSON.stringify(senhaRel) + ';</script>\n<script>'; });
+}
 var marca = '/*__DADOS__*/null';
 if (opc.logo) {
   var tipo = /\.svg$/i.test(opc.logo) ? 'svg+xml' : /\.jpe?g$/i.test(opc.logo) ? 'jpeg' : 'png';

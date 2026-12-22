@@ -587,7 +587,7 @@ var DADOS = /*__DADOS__*/null;
   var REL_AUTO = null, relBusy = false, relTentou = false;
   function de64(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
   function pegarJSON(nome) { return fetch(REL_URL + nome + '?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); }); }
-  function lerSenhaRel() { try { return localStorage.getItem('rel-senha') || ''; } catch (e) { return ''; } }
+  function lerSenhaRel() { var s = ''; try { s = localStorage.getItem('rel-senha') || ''; } catch (e) {} return s || window.REL_SENHA_EMB || ''; }
   function destrancarRel(senha) {
     var cs = window.crypto && crypto.subtle; if (!cs) return Promise.reject(new Error('sem cripto'));
     return Promise.all([pegarJSON('indice.json'), pegarJSON('chave-privada.enc')]).then(function (x) {
