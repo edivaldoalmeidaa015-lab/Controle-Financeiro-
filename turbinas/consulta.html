@@ -100,6 +100,10 @@ body.cel .brand h1 { font-size: 1.7rem; }
 .sep { width: 1px; height: 20px; background: var(--line); }
 .active-bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding-block: 0 10px; }
 .active-bar:empty { display: none; }
+.rel-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-block: 0 10px; font-size: .9rem; }
+.rel-bar form { display: flex; gap: 6px; flex-wrap: wrap; }
+.rel-bar input { min-width: 0; width: 12em; padding: 6px 8px; border: 1px solid var(--line, #ccc); border-radius: 6px; font: inherit; background: var(--surface); color: var(--fg); }
+.rel-bar em { color: var(--bad); font-style: normal; font-weight: 600; }
 .tag { background: var(--accent-soft); color: var(--fg); border-radius: 4px; padding: 2px 4px 2px 8px; font-size: .78rem; display: inline-flex; gap: 4px; align-items: center; }
 .tag button { border: 0; background: transparent; padding: 0 4px; font-size: 1rem; line-height: 1; color: var(--fg-2); }
 
@@ -575,6 +579,74 @@ var DADOS = /*__DADOS__*/null;
     var n = $('#ativos').children.length;
     this.textContent = recolher ? 'Mostrar filtros' + (n ? ' (' + n + ' ativos)' : '') : 'Esconder filtros';
   };
+  // ---------------- relatórios automáticos ----------------
+  // Um índice de relatórios em PDF fica no GitHub, trancado com senha (o repositório é público).
+  // Uma tarefa diária acrescenta os relatórios novos; o app busca e destranca sozinho com a senha
+  // guardada neste aparelho (digitada uma vez só).
+  var REL_URL = 'https://raw.githubusercontent.com/edivaldoalmeidaa015-lab/Controle-Financeiro-/refs/heads/claude/relatorios-invenergy/turbinas/relatorios/';
+  var REL_AUTO = null, relBusy = false, relTentou = false;
+  function de64(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function pegarJSON(nome) { return fetch(REL_URL + nome + '?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); }); }
+  function lerSenhaRel() { try { return localStorage.getItem('rel-senha') || ''; } catch (e) { return ''; } }
+  function destrancarRel(senha) {
+    var cs = window.crypto && crypto.subtle; if (!cs) return Promise.reject(new Error('sem cripto'));
+    return Promise.all([pegarJSON('indice.json'), pegarJSON('chave-privada.enc')]).then(function (x) {
+      var ix = x[0], e = x[1];
+      return cs.importKey('raw', new TextEncoder().encode(senha), 'PBKDF2', false, ['deriveKey']).then(function (base) {
+        return cs.deriveKey({ name: 'PBKDF2', salt: de64(e.sal), iterations: e.iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+      }).then(function (k) { return cs.decrypt({ name: 'AES-GCM', iv: de64(e.iv) }, k, de64(e.d)); }).then(function (pk) {
+        return cs.importKey('pkcs8', pk, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt']);
+      }).catch(function () { throw new Error('senha'); }).then(function (priv) {
+        return Promise.all(ix.lotes.map(function (nm) {
+          return pegarJSON(nm).then(function (L) {
+            return cs.decrypt({ name: 'RSA-OAEP' }, priv, de64(L.k)).then(function (raw) { return cs.importKey('raw', raw, 'AES-GCM', false, ['decrypt']); })
+              .then(function (k2) { return cs.decrypt({ name: 'AES-GCM', iv: de64(L.iv) }, k2, de64(L.d)); })
+              .then(function (b) { return JSON.parse(new TextDecoder().decode(b)); });
+          });
+        }));
+      }).then(function (ls) { return { lista: [].concat.apply([], ls), quando: ix.atualizado }; });
+    });
+  }
+  function juntarRelAuto() {
+    if (!D || !REL_AUTO) return 0;
+    var R = D.R = D.R && D.R.url ? D.R : { at: [], dt: [], om: [], tp: [], nm: [], url: [] }, tem = {}, n = 0;
+    // o mesmo PDF pode estar em duas pastas: não repete a mesma OM da mesma turbina na mesma data
+    var chave = function (om, at, dt, u) { return om ? om + '|' + at + '|' + dt : u; };
+    R.url.forEach(function (u, j) { tem[u] = 1; tem[chave(R.om[j], R.at[j], R.dt[j], u)] = 1; });
+    REL_AUTO.lista.forEach(function (x) {
+      var c = chave(+x.om || 0, x.at, x.dt, x.url);
+      if (!x.url || tem[x.url] || tem[c]) return; tem[x.url] = tem[c] = 1; n++;
+      R.at.push(x.at); R.dt.push(x.dt); R.om.push(+x.om || 0); R.tp.push(x.tp); R.nm.push(x.nm); R.url.push(x.url);
+    });
+    return n;
+  }
+  function pedirSenhaRel(erro) {
+    var el = $('#rel-bar');
+    if (!el) { el = document.createElement('div'); el.className = 'wrap rel-bar'; el.id = 'rel-bar'; $('#ativos').insertAdjacentElement('afterend', el); }
+    el.innerHTML = '<span>🔒 <b>Relatórios em PDF automáticos.</b> ' + (erro ? '<em>Senha errada, tente de novo.</em> ' : '') + 'Digite a senha uma vez neste aparelho:</span>' +
+      '<form><input type="password" id="rel-pw" autocomplete="current-password" placeholder="senha" aria-label="Senha dos relatórios"><button class="btn primary" type="submit">Liberar</button><button class="btn" type="button" data-x="1">Agora não</button></form>';
+    el.querySelector('form').onsubmit = function (e) { e.preventDefault(); var v = $('#rel-pw').value.trim(); if (v) carregarRelAuto(v, true); };
+    el.querySelector('[data-x]').onclick = function () { el.remove(); };
+  }
+  function carregarRelAuto(senha, digitada) {
+    if (relBusy || (!senha && !(senha = lerSenhaRel()))) {
+      if (!senha && !relBusy) pegarJSON('indice.json').then(function () { pedirSenhaRel(false); }, function () {});
+      return;
+    }
+    relBusy = true;
+    destrancarRel(senha).then(function (r) {
+      relBusy = false; REL_AUTO = r;
+      try { localStorage.setItem('rel-senha', senha); } catch (e) {}
+      var b = $('#rel-bar'); if (b) b.remove();
+      juntarRelAuto();
+      var antes = 0; try { antes = +localStorage.getItem('rel-n') || 0; localStorage.setItem('rel-n', r.lista.length); } catch (e) {}
+      if (digitada) aviso('Relatórios liberados: ' + fmtN.format(r.lista.length) + ' PDFs. A partir de agora entram sozinhos.');
+      else if (antes && r.lista.length > antes) aviso(fmtN.format(r.lista.length - antes) + ' relatórios em PDF novos.');
+    }, function (e) {
+      relBusy = false;
+      if (e.message === 'senha') { try { localStorage.removeItem('rel-senha'); } catch (x) {} pedirSenhaRel(true); }
+    });
+  }
   var toastT;
   function aviso(msg) {
     var t = $('#toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.id = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
@@ -622,6 +694,8 @@ var DADOS = /*__DADOS__*/null;
     pAt = D.P.at.map(function (a) { return a in atPos ? atPos[a] : -1; });
     hayP = D.P.n.map(function (n, k) { return norm(n + ' ' + D.P.desc[k] + ' ' + D.P.at[k] + ' ' + D.P.us[k]); });
     D.status.forEach(function (s, k) { if (k !== idxCanc) F.status[k] = 1; });
+    juntarRelAuto();
+    if (!relTentou) { relTentou = true; setTimeout(function () { carregarRelAuto(); }, 1500); }
     $('#periodo').textContent = fmtN.format(N) + ' OMs · abertas de ' + dataBR(D.periodo[0]) + ' a ' + dataBR(D.periodo[1]) + ' · Manusis';
     lerHash();
     montarFiltros();
