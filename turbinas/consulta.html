@@ -510,14 +510,15 @@ var DADOS = /*__DADOS__*/null;
   // PDF da preventiva: fica no OneDrive/SharePoint da empresa (nunca no app nem no GitHub); o botão abre a busca
   // do Microsoft 365 pelo número da OM, com e sem os zeros da frente (ex.: 1565 e 01565), no celular e no computador.
   // A busca só mostra o que a conta logada pode ver.
-  // link do SharePoint/OneDrive que baixa o PDF direto (sem passar pela pasta nem por outro app)
+  // link do SharePoint/OneDrive que mostra o PDF no navegador (só visualizar, sem baixar nem passar por outro app)
   function linkDireto(u) {
     try {
       var x = new URL(u), cam = decodeURIComponent(x.pathname), m = /^\/(personal|sites|teams)\/[^\/]+/.exec(cam);
       if (!m || !/\.sharepoint\.com$/i.test(x.hostname)) return u;
-      return x.origin + encodeURI(m[0]) + '/_layouts/15/download.aspx?SourceUrl=' + encodeURIComponent(cam);
+      return x.origin + encodeURI(m[0]) + '/_layouts/15/onedrive.aspx?id=' + encodeURIComponent(cam) + '&parent=' + encodeURIComponent(cam.replace(/\/[^\/]*$/, ''));
     } catch (e) { return u; }
   }
+
   function linkPdf(n) {
     var cru = String(n).replace(/^0+/, ''), cheio = String(n).padStart(5, '0');
     var q = cru === cheio ? cru : cru + ' OR ' + cheio;
