@@ -528,11 +528,11 @@
     P.eq.push(texto(r['Equipe da OM de execução']) || texto(r['Equipe da OM de origem']));
   });
 
-  var R = { at: [], dt: [], tp: [], nm: [], url: [] };
+  var R = { at: [], dt: [], om: [], tp: [], nm: [], url: [] };
   Object.keys(linhasRel).forEach(function (u) {
     var r = linhasRel[u], d = r['Data'];
     d = typeof d === 'number' ? new Date(Math.round((d - 25569) * 864e5)).toISOString().slice(0, 10) : (dataISO(d) || texto(d).slice(0, 10));
-    R.at.push(texto(r['Turbina'])); R.dt.push(d); R.tp.push(texto(r['Tipo'])); R.nm.push(texto(r['Nome'])); R.url.push(u);
+    R.at.push(texto(r['Turbina'])); R.dt.push(d); R.om.push(numOM(r['OM'])); R.tp.push(texto(r['Tipo'])); R.nm.push(texto(r['Nome'])); R.url.push(u);
   });
 
   var datas = O.dt.filter(Boolean).sort();

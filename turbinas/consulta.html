@@ -2049,7 +2049,10 @@ var DADOS = /*__DADOS__*/null;
     if (rel.length) {
       rel.sort(function (a, b) { return String(RR.dt[b]).localeCompare(String(RR.dt[a])); });
       corpo += '<section><h4>Relatórios (' + fmtN.format(rel.length) + ')</h4><ul class="rel">' + rel.map(function (j) {
-        return '<li><a href="' + esc(RR.url[j]) + '" target="_blank" rel="noopener">📄 ' + esc(RR.nm[j].replace(/\.pdf$/i, '')) + '</a><small>' + dataBR(RR.dt[j]) + (RR.tp[j] ? ' · ' + esc(RR.tp[j]) : '') + '</small></li>';
+        var n = RR.om ? RR.om[j] : 0, io = -1;
+        if (n) for (var x = 0; x < N; x++) if (O.om[x] === n && O.at[x] === k) { io = x; break; }
+        return '<li><a href="' + esc(RR.url[j]) + '" target="_blank" rel="noopener">📄 ' + esc(RR.nm[j].replace(/\.pdf$/i, '')) + '</a><small>' +
+          (n ? (io >= 0 ? omBt(io) + ' ' : '<b>' + omLabel(n) + '</b> · ') : '') + dataBR(RR.dt[j]) + (RR.tp[j] ? ' · ' + esc(RR.tp[j]) : '') + '</small></li>';
       }).join('') + '</ul></section>';
     }
     // atendimentos
