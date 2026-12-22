@@ -509,6 +509,14 @@ var DADOS = /*__DADOS__*/null;
   // PDF da preventiva: fica no OneDrive/SharePoint da empresa (nunca no app nem no GitHub); o botão abre a busca
   // do Microsoft 365 pelo número da OM, com e sem os zeros da frente (ex.: 1565 e 01565), no celular e no computador.
   // A busca só mostra o que a conta logada pode ver.
+  // link do SharePoint/OneDrive que baixa o PDF direto (sem passar pela pasta nem por outro app)
+  function linkDireto(u) {
+    try {
+      var x = new URL(u), cam = decodeURIComponent(x.pathname), m = /^\/(personal|sites|teams)\/[^\/]+/.exec(cam);
+      if (!m || !/\.sharepoint\.com$/i.test(x.hostname)) return u;
+      return x.origin + encodeURI(m[0]) + '/_layouts/15/download.aspx?SourceUrl=' + encodeURIComponent(cam);
+    } catch (e) { return u; }
+  }
   function linkPdf(n) {
     var cru = String(n).replace(/^0+/, ''), cheio = String(n).padStart(5, '0');
     var q = cru === cheio ? cru : cru + ' OR ' + cheio;
@@ -2051,7 +2059,7 @@ var DADOS = /*__DADOS__*/null;
       corpo += '<section><h4>Relatórios (' + fmtN.format(rel.length) + ')</h4><ul class="rel">' + rel.map(function (j) {
         var n = RR.om ? RR.om[j] : 0, io = -1;
         if (n) for (var x = 0; x < N; x++) if (O.om[x] === n && O.at[x] === k) { io = x; break; }
-        return '<li><a href="' + esc(RR.url[j]) + '" target="_blank" rel="noopener">📄 ' + esc(RR.nm[j].replace(/\.pdf$/i, '')) + '</a><small>' +
+        return '<li><a href="' + esc(linkDireto(RR.url[j])) + '" target="_blank" rel="noopener">📄 ' + esc(RR.nm[j].replace(/\.pdf$/i, '')) + '</a><small>' +
           (n ? (io >= 0 ? omBt(io) + ' ' : '<b>' + omLabel(n) + '</b> · ') : '') + dataBR(RR.dt[j]) + (RR.tp[j] ? ' · ' + esc(RR.tp[j]) : '') + '</small></li>';
       }).join('') + '</ul></section>';
     }
