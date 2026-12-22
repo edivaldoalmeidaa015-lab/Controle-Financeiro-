@@ -610,9 +610,12 @@ var DADOS = /*__DADOS__*/null;
   function juntarRelAuto() {
     if (!D || !REL_AUTO) return 0;
     var R = D.R = D.R && D.R.url ? D.R : { at: [], dt: [], om: [], tp: [], nm: [], url: [] }, tem = {}, n = 0;
-    R.url.forEach(function (u) { tem[u] = 1; });
+    // o mesmo PDF pode estar em duas pastas: não repete a mesma OM da mesma turbina na mesma data
+    var chave = function (om, at, dt, u) { return om ? om + '|' + at + '|' + dt : u; };
+    R.url.forEach(function (u, j) { tem[u] = 1; tem[chave(R.om[j], R.at[j], R.dt[j], u)] = 1; });
     REL_AUTO.lista.forEach(function (x) {
-      if (!x.url || tem[x.url]) return; tem[x.url] = 1; n++;
+      var c = chave(+x.om || 0, x.at, x.dt, x.url);
+      if (!x.url || tem[x.url] || tem[c]) return; tem[x.url] = tem[c] = 1; n++;
       R.at.push(x.at); R.dt.push(x.dt); R.om.push(+x.om || 0); R.tp.push(x.tp); R.nm.push(x.nm); R.url.push(x.url);
     });
     return n;
