@@ -280,6 +280,7 @@ td.mat .m1 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: ve
 .wtg:hover { z-index: 2; box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--fg); }
 .wtg.sel { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--accent); z-index: 1; }
 .wtg.dim { opacity: .3; }
+.mapa .wtg { height: auto; aspect-ratio: 1 / 1; }
 .mbloco { display: grid; gap: 3px; margin-bottom: 8px; }
 /* ficha da turbina (toque no mapa) */
 .tk { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -340,6 +341,10 @@ td.cl { min-width: 190px; max-width: 280px; }
 
 /* ficha da OM */
 .scrim { position: fixed; inset: 0; background: rgba(10, 15, 20, .45); z-index: 50; }
+/* Computador: a ficha fica ao lado, a tela encolhe e dá para clicar em outra turbina com a ficha aberta */
+body.pc.lado { padding-right: min(720px, 52vw); }
+body.pc.lado .scrim { display: none; }
+body.pc.lado .drawer { width: min(720px, 52vw); box-shadow: -4px 0 16px rgba(0,0,0,.15); border-left: 1px solid var(--line); }
 /* barra da ficha: anterior / próxima / imprimir (embaixo, ao alcance do polegar no celular) */
 .drawer .db { flex: 1 1 auto; min-height: 0; }
 .fnav { display: flex; align-items: center; gap: 8px; padding: 10px 18px; border-top: 1px solid var(--line); background: var(--surface); }
@@ -425,6 +430,8 @@ body.cel .tscroll td[colspan]::before { content: none; }
 /* modo Computador numa tela estreita: o painel rola de lado dentro da própria área */
 .app-scroll { overflow-x: auto; }
 body.pc #app { min-width: 1000px; }
+body.pc.lado #app { min-width: 0; }
+body.pc.lado .viz, body.pc.lado .viz2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
 .viz2 { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 14px; }
 .skpis { display: flex; gap: 8px 22px; flex-wrap: wrap; }
 .skpis div { display: flex; flex-direction: column; }
@@ -565,6 +572,7 @@ var DADOS = /*__DADOS__*/null;
   function lerModo() { try { return localStorage.getItem('consulta-oms-modo'); } catch (e) { return null; } }
   function aplicarModo(m, salvar) {
     UI.modo = m;
+    if (m !== 'pc' && document.body.classList.contains('lado')) { document.body.classList.remove('lado'); var fx = $('#ficha'); if (fx) fx.setAttribute('aria-modal', 'true'); }
     document.body.classList.toggle('cel', m === 'cel'); document.body.classList.toggle('pc', m === 'pc');
     var b = $('#seg-modo').children; for (var j = 0; j < b.length; j++) b[j].setAttribute('aria-pressed', b[j].getAttribute('data-v') === m);
     if (salvar) try { localStorage.setItem('consulta-oms-modo', m); } catch (e) {}
@@ -2062,7 +2070,9 @@ var DADOS = /*__DADOS__*/null;
     };
     var h = '', pqAnt = null;
     if (!compacto_) {
-      h = '<div class="mapa" style="grid-template-columns:' + colRot + 'px repeat(' + mp + ', minmax(0, 1fr))"><div></div>';
+      // quadradinhos (não esticam): o lado é o espaço disponível, entre 22 e 44 px
+      var q = Math.max(22, Math.min(44, Math.floor(cel)));
+      h = '<div class="mapa" style="grid-template-columns:' + colRot + 'px repeat(' + mp + ', ' + q + 'px)"><div></div>';
       for (var p = 1; p <= mp; p++) h += '<div class="mc">' + String(p).padStart(2, '0') + '</div>';
       MAPA.grupos.forEach(function (g) {
         if (g.pq !== pqAnt) { h += '<div class="cx">' + esc(D.parques[g.pq]) + '</div>'; pqAnt = g.pq; }
@@ -2232,12 +2242,18 @@ var DADOS = /*__DADOS__*/null;
     });
     var bt = $('#p-todas'); if (bt) bt.onclick = function () { abrirTodasPessoas(nomes, pp); };
   }
+  // no modo Computador a ficha abre ao lado, sem escurecer a tela (o painel continua clicável)
+  function ladoAberto(dr) {
+    if (UI.modo !== 'pc') return;
+    dr.setAttribute('aria-modal', 'false');
+    if (!document.body.classList.contains('lado')) { document.body.classList.add('lado'); window.dispatchEvent(new Event('resize')); }
+  }
   function gaveta(titulo, meta, corpo) {
-    fecharFicha(); ultimoFoco = document.activeElement;
+    fecharFicha(true); ultimoFoco = document.activeElement;
     var scrim = document.createElement('div'); scrim.className = 'scrim'; scrim.id = 'scrim';
     var dr = document.createElement('aside'); dr.className = 'drawer'; dr.id = 'ficha'; dr.setAttribute('role', 'dialog'); dr.setAttribute('aria-modal', 'true'); dr.setAttribute('aria-label', titulo);
     dr.innerHTML = '<div class="dh"><div><h3>' + esc(titulo) + '</h3><div class="meta">' + meta + '</div></div><button type="button" class="btn" id="fechar-ficha">Fechar ✕</button></div><div class="db">' + corpo + '</div>';
-    document.body.appendChild(scrim); document.body.appendChild(dr);
+    document.body.appendChild(scrim); document.body.appendChild(dr); ladoAberto(dr);
     scrim.onclick = fecharFicha; $('#fechar-ficha').onclick = fecharFicha; $('#fechar-ficha').focus();
     return dr;
   }
@@ -2291,7 +2307,7 @@ var DADOS = /*__DADOS__*/null;
     else if (FICHA.lista && FICHA.lista.indexOf(i) < 0) FICHA.lista = null;
     FICHA.i = i;
     var foco = ultimoFoco && $('#ficha') ? ultimoFoco : null;
-    fecharFicha(); ultimoFoco = foco || document.activeElement;
+    fecharFicha(true); ultimoFoco = foco || document.activeElement;
     var O = D.O, g = grupo[i], c = custoOM(i), pend = pendDe[i] || [];
     var scrim = document.createElement('div'); scrim.className = 'scrim'; scrim.id = 'scrim';
     var dr = document.createElement('aside'); dr.className = 'drawer'; dr.id = 'ficha'; dr.setAttribute('role', 'dialog'); dr.setAttribute('aria-modal', 'true'); dr.setAttribute('aria-label', omLabel(O.om[i]));
@@ -2332,7 +2348,7 @@ var DADOS = /*__DADOS__*/null;
       '<span class="pos">' + (pos >= 0 ? fmtN.format(pos + 1) + ' de ' + fmtN.format(L.length) : '') + '</span>' +
       '<button type="button" class="btn" data-fn="imp" aria-label="Imprimir esta OM">Imprimir</button>' +
       '<button type="button" class="btn primary" data-fn="1"' + (pos >= 0 && pos < L.length - 1 ? '' : ' disabled') + ' aria-label="Próxima OM">Próxima ›</button></div>');
-    document.body.appendChild(scrim); document.body.appendChild(dr);
+    document.body.appendChild(scrim); document.body.appendChild(dr); ladoAberto(dr);
     dr.querySelector('.fnav').onclick = function (e) {
       var b = e.target.closest('[data-fn]'); if (!b || b.disabled) return;
       var a = b.getAttribute('data-fn');
@@ -2374,7 +2390,9 @@ var DADOS = /*__DADOS__*/null;
       '<ul style="margin:0;padding-left:18px;font-size:.88rem">' + nao.map(function (l) { return '<li style="margin-bottom:3px"><span style="color:var(--bad);font-weight:600">✗</span> ' + esc(l.peca) + '</li>'; }).join('') + '</ul></section>';
   }
   function g1(i) { return grupo[i] === 1; }
-  function fecharFicha() { var a = $('#ficha'), b = $('#scrim'); if (a) a.remove(); if (b) b.remove(); if (ultimoFoco && ultimoFoco.focus) { try { ultimoFoco.focus(); } catch (e) {} } ultimoFoco = null; }
+  function fecharFicha(manter) { var a = $('#ficha'), b = $('#scrim'); if (a) a.remove(); if (b) b.remove();
+    if (manter !== true && document.body.classList.contains('lado')) { document.body.classList.remove('lado'); window.dispatchEvent(new Event('resize')); }
+    if (ultimoFoco && ultimoFoco.focus) { try { ultimoFoco.focus(); } catch (e) {} } ultimoFoco = null; }
   function irFicha(passo) {
     var L = FICHA.lista; if (!L || !$('#ficha')) return;
     var pos = L.indexOf(FICHA.i) + passo; if (pos < 0 || pos >= L.length) return;
