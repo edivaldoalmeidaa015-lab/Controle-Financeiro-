@@ -288,6 +288,7 @@ td.mat .m1 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: ve
 .rel li { background: var(--surface-2); border-radius: 8px; padding: 8px 10px; min-width: 0; }
 .rel a { display: block; color: var(--accent, var(--fg)); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
 .rel small { display: block; font-size: .75rem; color: var(--fg-3); margin-top: 2px; }
+.rel small.rel-av { color: var(--bad); font-weight: 600; }
 .oml { display: flex; gap: 4px; flex-wrap: wrap; }
 @media (max-width: 480px) { .tk { gap: 6px; } .tk > div { padding: 8px; } .tk b { font-size: 1.25rem; } }
 .mbloco .ml { padding: 0 0 2px; }
@@ -2058,9 +2059,12 @@ var DADOS = /*__DADOS__*/null;
       rel.sort(function (a, b) { return String(RR.dt[b]).localeCompare(String(RR.dt[a])); });
       corpo += '<section><h4>Relatórios (' + fmtN.format(rel.length) + ')</h4><ul class="rel">' + rel.map(function (j) {
         var n = RR.om ? RR.om[j] : 0, io = -1;
-        if (n) for (var x = 0; x < N; x++) if (O.om[x] === n && O.at[x] === k) { io = x; break; }
+        var outra = -1;
+        if (n) for (var x = 0; x < N; x++) if (O.om[x] === n) { if (O.at[x] === k) { io = x; break; } if (outra < 0) outra = x; }
+        var av = !n ? '' : io >= 0 ? '' : outra >= 0 ? '⚠ No Manusis, a ' + omLabel(n) + ' é da ' + esc(D.ativos[O.at[outra]]) : '⚠ A ' + omLabel(n) + ' não está no Manusis';
         return '<li><a href="' + esc(linkDireto(RR.url[j])) + '" target="_blank" rel="noopener">📄 ' + esc(RR.nm[j].replace(/\.pdf$/i, '')) + '</a><small>' +
-          (n ? (io >= 0 ? omBt(io) + ' ' : '<b>' + omLabel(n) + '</b> · ') : '') + dataBR(RR.dt[j]) + (RR.tp[j] ? ' · ' + esc(RR.tp[j]) : '') + '</small></li>';
+          (n ? (io >= 0 ? omBt(io) + ' ' : outra >= 0 ? omBt(outra) + ' ' : '<b>' + omLabel(n) + '</b> · ') : '') + dataBR(RR.dt[j]) + (RR.tp[j] ? ' · ' + esc(RR.tp[j]) : '') + '</small>' +
+          (av ? '<small class="rel-av">' + av + '</small>' : '') + '</li>';
       }).join('') + '</ul></section>';
     }
     // atendimentos
@@ -2218,7 +2222,7 @@ var DADOS = /*__DADOS__*/null;
         '<div><span>Data de abertura</span>' + dataBR(O.dt[i]) + '</div>' +
         '<div><span>Tipo de serviço</span>' + esc(D.tipos[O.tp[i]]) + '</div>' +
         '<div><span>Custo de material</span><b class="num">' + fmtR2.format(c.v) + '</b></div></div>' +
-        (/preventi/i.test(D.tipos[O.tp[i]] || '') ? linkPdf(O.om[i]) : '') +
+        (relOM(i) || (/preventi/i.test(D.tipos[O.tp[i]] || '') ? linkPdf(O.om[i]) : '')) +
         '<section><h4>Descrição</h4><div class="dtext">' + realce(O.desc[i]) + '</div>' + (fl ? '<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">' + fl + '</div>' : '') + '</section>' +
         '<section><h4>Serviço executado</h4>' + execH + '</section>' +
         '<section><h4>Materiais consumidos</h4>' + mats + '</section>' + fichaConf(i) +
@@ -2239,6 +2243,19 @@ var DADOS = /*__DADOS__*/null;
     };
     scrim.onclick = fecharFicha; $('#fechar-ficha').onclick = fecharFicha; $('#fechar-ficha').focus();
     var m = dr.querySelector('.db mark'); if (m) setTimeout(function () { m.scrollIntoView({ block: 'center' }); }, 30);
+  }
+  // relatório da Invenergy com a mesma OM (índice carregado pela pessoa)
+  function relOM(i) {
+    var RR = D.R, O = D.O, js = [];
+    if (!RR || !RR.om) return '';
+    for (var j = 0; j < RR.om.length; j++) if (RR.om[j] === O.om[i]) js.push(j);
+    if (!js.length) return '';
+    return '<section><h4>Relatório da Invenergy</h4><ul class="rel">' + js.map(function (j) {
+      var t = RR.at[j], dif = t && t !== D.ativos[O.at[i]];
+      return '<li><a href="' + esc(linkDireto(RR.url[j])) + '" target="_blank" rel="noopener">📄 ' + esc(RR.nm[j].replace(/\.pdf$/i, '')) + '</a><small>' +
+        esc(t) + ' · ' + dataBR(RR.dt[j]) + (RR.tp[j] ? ' · ' + esc(RR.tp[j]) : '') + '</small>' +
+        (dif ? '<small class="rel-av">⚠ O relatório é da ' + esc(t) + ', e no Manusis esta OM é da ' + esc(D.ativos[O.at[i]]) + '</small>' : '') + '</li>';
+    }).join('') + '</ul></section>';
   }
   // "Ewerton Francinaldo do Nascimento Silva" -> "Ewerton Silva"
   function nomeCurto(n) { var p = String(n || '').trim().split(/\s+/); return p.length > 2 ? p[0] + ' ' + p[p.length - 1] : p.join(' '); }
