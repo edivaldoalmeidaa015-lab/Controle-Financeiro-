@@ -536,8 +536,25 @@ var DADOS = /*__DADOS__*/null;
     return m ? { cod: m[1], nome: m[2].trim() } : { cod: '', nome: nome };
   }
 
-  var D, N, grupo, ano, mes, hay, consIni, consFim, pendDe, matOMs, pAt, hayP;
-  var F = { q: [], parque: {}, ativo: {}, ano: {}, mes: {}, status: {}, tipo: {}, falha: {}, material: null, de: '', ate: '' };
+  var D, N, grupo, ano, mes, pv, hay, consIni, consFim, pendDe, matOMs, pAt, hayP;
+  // tipo de cada preventiva, tirado da descrição da OM (-1 = não é preventiva)
+  var PREV_TIPOS = ['Anual – 1º dia (torque)', 'Anual – 2º dia (lubrificação)', 'Anual', 'Semestral', 'BRM', 'Inspeção de pás', 'Óleo da gearbox (coleta, flushing, filtro)', 'Tensionamento / DTA Check', 'Segurança (CRT, linha de vida, talhas)', 'Elevador', 'Outras preventivas'];
+  function tipoPrev(tipo, desc) {
+    if (!/prevent/i.test(tipo || '')) return -1;
+    var d = norm(desc || '');
+    if (/^(lft|lt)\W*\d|prevmensal|prevtrim|prevsemest/.test(d)) return 9;
+    if (/day ?1/.test(d)) return 0;
+    if (/day ?2/.test(d)) return 1;
+    if (/semi ?an|semestr/.test(d)) return 3;
+    if (/annual|anual/.test(d)) return 2;
+    if (/brm/.test(d)) return 4;
+    if (/blade|\bpas\b/.test(d)) return 5;
+    if (/oleo|oil|flushing|filtr|clean/.test(d)) return 6;
+    if (/tension|anchor|dta/.test(d)) return 7;
+    if (/crt|linha de vida|talha|seguranca/.test(d)) return 8;
+    return 10;
+  }
+  var F = { q: [], parque: {}, ativo: {}, ano: {}, mes: {}, status: {}, tipo: {}, prev: {}, falha: {}, material: null, de: '', ate: '' };
   var UI = { rank: 'todas', mat: 'oms', soPecas: true, sort: { col: 'dt', dir: -1 }, page: 0, porPag: 25, vista: 'consulta', qf: 'todas', mapa: 'oms', pBusca: '', pSit: 'abertas', pIdade: '', cBusca: '', cSit: 'todos', top: 'corr', tela: 'inicio' };
   var sel = null; // índices filtrados
 
@@ -586,11 +603,12 @@ var DADOS = /*__DADOS__*/null;
 
   function iniciar(dados) {
     D = dados; var O = D.O; N = O.om.length;
-    grupo = new Uint8Array(N); ano = new Uint16Array(N); mes = new Uint8Array(N);
+    grupo = new Uint8Array(N); ano = new Uint16Array(N); mes = new Uint8Array(N); pv = new Int8Array(N);
     var idxFech = D.status.indexOf('Fechadas'), idxCanc = D.status.indexOf('Canceladas');
     for (var i = 0; i < N; i++) {
       grupo[i] = O.st[i] === idxFech ? 0 : O.st[i] === idxCanc ? 2 : 1;
       var d = O.dt[i]; ano[i] = d ? +d.slice(0, 4) : 0; mes[i] = d ? +d.slice(5, 7) : 0;
+      pv[i] = tipoPrev(D.tipos[O.tp[i]], O.desc[i]);
     }
     hay = new Array(N);
     for (i = 0; i < N; i++) hay[i] = norm(omLabel(O.om[i]) + ' ' + D.ativos[O.at[i]] + ' ' + O.desc[i] + ' \u0001 ' + O.exec[i]);
@@ -630,6 +648,7 @@ var DADOS = /*__DADOS__*/null;
     if (ignora !== 'mes' && !vazio(F.mes) && !F.mes[mes[i]]) return false;
     if (F.de || F.ate) { var d = O.dt[i]; if (!d || (F.de && d < F.de) || (F.ate && d > F.ate)) return false; }
     if (ignora !== 'tipo' && !vazio(F.tipo) && !F.tipo[O.tp[i]]) return false;
+    if (ignora !== 'prev' && !vazio(F.prev) && !F.prev[pv[i]]) return false;
     if (ignora !== 'falha' && !vazio(F.falha)) {
       var fl = O.fl[i], ok = false;
       for (var j = 0; j < fl.length; j++) if (F.falha[fl[j]]) { ok = true; break; }
@@ -667,6 +686,7 @@ var DADOS = /*__DADOS__*/null;
     h += '<div class="fgroup fg-full"><span class="flabel">Situação</span><div class="seg" id="seg-sit" role="group" aria-label="Situação da OM"><button type="button" data-v="todas">Todas</button><button type="button" data-v="abertas">Só abertas</button><button type="button" data-v="fechadas">Só fechadas</button></div></div>';
     h += '<div class="fgroup"><span class="flabel">Status</span><button type="button" class="chip dd" id="dd-status">Sem canceladas</button></div><span class="sep"></span>';
     h += '<div class="fgroup"><span class="flabel">Tipo de serviço</span><button type="button" class="chip dd" id="dd-tipo">Todos</button></div>';
+    h += '<div class="fgroup"><span class="flabel">Tipo de preventiva</span><button type="button" class="chip dd" id="dd-prev">Todas</button></div>';
     h += '<div class="fgroup"><span class="flabel">Falha / alarme</span><button type="button" class="chip dd" id="dd-falha">Todas</button></div>';
     $('#filtros').innerHTML = h;
     $('#dd-ativo').onclick = function (e) { abrirPop(e.currentTarget, 'ativo', 'Buscar turbina (ex.: JOA XII-09)', D.ativos, function (i) { return D.O.at[i]; }, function (k) { return D.ativosNome[k]; }, null, ordemTurbina); };
@@ -680,6 +700,7 @@ var DADOS = /*__DADOS__*/null;
     };
     $('#dd-status').onclick = function (e) { abrirPop(e.currentTarget, 'status', 'Buscar status', D.status, function (i) { return D.O.st[i]; }); };
     $('#dd-tipo').onclick = function (e) { abrirPop(e.currentTarget, 'tipo', 'Buscar tipo de serviço', D.tipos, function (i) { return D.O.tp[i]; }); };
+    $('#dd-prev').onclick = function (e) { abrirPop(e.currentTarget, 'prev', 'Buscar tipo de preventiva (ex.: BRM, semestral)', PREV_TIPOS, function (i) { return pv[i]; }, null, null, true); };
     $('#dd-falha').onclick = function (e) { abrirPop(e.currentTarget, 'falha', 'Buscar alarme (ex.: pitch, battery, 120)', D.falhas, function (i) { return D.O.fl[i]; }); };
     $('#f-de').onclick = function (e) { abrirCalendario(e.currentTarget, 'de'); };
     $('#f-ate').onclick = function (e) { abrirCalendario(e.currentTarget, 'ate'); };
@@ -712,7 +733,7 @@ var DADOS = /*__DADOS__*/null;
     bs.textContent = padrao ? 'Sem canceladas' : todos ? 'Todos' : !ks.length ? 'Nenhum' : ks.length === 1 ? curto(D.status[ks[0]], 26) : ks.length + ' selecionados';
     $('#f-de').textContent = F.de ? dataBR(F.de) : 'Início'; $('#f-de').setAttribute('aria-pressed', !!F.de);
     $('#f-ate').textContent = F.ate ? dataBR(F.ate) : 'Hoje'; $('#f-ate').setAttribute('aria-pressed', !!F.ate);
-    rotuloDD('ativo', 'Todas', D.ativos); rotuloDD('tipo', 'Todos', D.tipos); rotuloDD('falha', 'Todas', D.falhas);
+    rotuloDD('ativo', 'Todas', D.ativos); rotuloDD('tipo', 'Todos', D.tipos); rotuloDD('prev', 'Todas', PREV_TIPOS); rotuloDD('falha', 'Todas', D.falhas);
   }
   function chip(f, v, txt, c, cTitle) {
     var on = !!F[f][v];
@@ -846,6 +867,7 @@ var DADOS = /*__DADOS__*/null;
     if (D && !mesmoConj(F.status, statusPadrao())) t.push(['status', null, mesmoConj(F.status, statusSituacao('abertas')) ? 'Só abertas' : mesmoConj(F.status, statusSituacao('fechadas')) ? 'Só fechadas' : 'Status: ' + $('#dd-status').textContent]);
     Object.keys(F.ativo).forEach(function (k) { t.push(['ativo', k, 'WTG ' + D.ativos[k]]); });
     Object.keys(F.tipo).forEach(function (k) { t.push(['tipo', k, D.tipos[k]]); });
+    Object.keys(F.prev).forEach(function (k) { t.push(['prev', k, 'Preventiva: ' + PREV_TIPOS[k]]); });
     Object.keys(F.falha).forEach(function (k) { t.push(['falha', k, curto(D.falhas[k], 40)]); });
     if (F.material !== null) t.push(['material', null, 'Material: ' + curto(partesMaterial(D.materiais[F.material]).nome, 40)]);
     $('#ativos').innerHTML = t.map(function (x) {
@@ -869,7 +891,7 @@ var DADOS = /*__DADOS__*/null;
   });
   $('#limpar').onclick = function () {
     if (!D) return;
-    $('#q').value = ''; F.q = []; F.parque = {}; F.ativo = {}; F.ano = {}; F.mes = {}; F.tipo = {}; F.falha = {}; F.material = null; matOMs = null;
+    $('#q').value = ''; F.q = []; F.parque = {}; F.ativo = {}; F.ano = {}; F.mes = {}; F.tipo = {}; F.prev = {}; F.falha = {}; F.material = null; matOMs = null;
     F.de = F.ate = '';
     F.status = {}; var ic = D.status.indexOf('Canceladas'); D.status.forEach(function (_, k) { if (k !== ic) F.status[k] = 1; });
     UI.page = 0; atualizar();
@@ -2222,6 +2244,7 @@ var DADOS = /*__DADOS__*/null;
         '<div><span>Status</span><span class="pill ' + ['f', 'a', 'c'][g] + '">' + esc(D.status[O.st[i]]) + '</span></div>' +
         '<div><span>Data de abertura</span>' + dataBR(O.dt[i]) + '</div>' +
         '<div><span>Tipo de serviço</span>' + esc(D.tipos[O.tp[i]]) + '</div>' +
+        (pv[i] >= 0 ? '<div><span>Tipo de preventiva</span>' + esc(PREV_TIPOS[pv[i]]) + '</div>' : '') +
         '<div><span>Custo de material</span><b class="num">' + fmtR2.format(c.v) + '</b></div></div>' +
         (relOM(i) || (/preventi/i.test(D.tipos[O.tp[i]] || '') ? linkPdf(O.om[i]) : '')) +
         '<section><h4>Descrição</h4><div class="dtext">' + realce(O.desc[i]) + '</div>' + (fl ? '<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">' + fl + '</div>' : '') + '</section>' +
@@ -2521,7 +2544,7 @@ var DADOS = /*__DADOS__*/null;
   }
   function reiniciar(nd) {
     fecharFicha(); fecharPop();
-    F.q = []; $('#q').value = ''; F.parque = {}; F.ativo = {}; F.ano = {}; F.mes = {}; F.status = {}; F.tipo = {}; F.falha = {}; F.material = null; matOMs = null; F.de = F.ate = '';
+    F.q = []; $('#q').value = ''; F.parque = {}; F.ativo = {}; F.ano = {}; F.mes = {}; F.status = {}; F.tipo = {}; F.prev = {}; F.falha = {}; F.material = null; matOMs = null; F.de = F.ate = '';
     UI.page = 0; UI.qf = 'todas'; MAPA = null; chaveTurb = {}; CONF_CACHE2 = {}; UI.pBusca = ''; UI.cBusca = ''; hayC = null; if ($('#pq-pend') || $('#pq-cons')) $('#qf').innerHTML = '';
     iniciar(nd);
   }
