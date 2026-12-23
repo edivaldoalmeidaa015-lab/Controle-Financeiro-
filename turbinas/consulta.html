@@ -138,6 +138,9 @@ body:not([data-tela="inicio"]) .viz .p-mes { grid-column: auto; order: 0; }
 /* didático: botão "?" e leitura rápida */
 .ajuda { border: 1px solid var(--line); background: var(--surface); color: var(--accent); width: 22px; height: 22px; border-radius: 50%; font-weight: 700; font-size: .78rem; line-height: 1; padding: 0; display: inline-grid; place-items: center; vertical-align: 2px; margin-left: 6px; flex: none; }
 .pdf-om { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; text-decoration: none; font-weight: 600; }
+.pdf-par { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pdf-copiar { margin-top: 12px; }
+body.cel .pdf-par .pdf-om { flex: 1 1 auto; }
 body.cel .pdf-om { display: flex; justify-content: center; }
 .ajuda:hover { background: var(--accent); color: var(--surface); }
 /* painel limpo: sem frases explicativas, botões "?" e avisos repetidos (a ajuda fica em "Como usar") */
@@ -439,6 +442,10 @@ body.pc.lado .viz, body.pc.lado .viz2 { grid-template-columns: repeat(auto-fit, 
 .skpis span { font-size: .72rem; color: var(--fg-2); }
 .dt-par { display: inline-flex; gap: 6px; align-items: center; }
 .dt-par .ate { font-size: .78rem; color: var(--fg-2); }
+.dtb .ico-cal { width: 15px; height: 15px; flex: none; vertical-align: -2px; margin-right: 6px; opacity: .8; }
+.dtb { display: inline-flex; align-items: center; }
+.dt-lim { display: block; font-size: .72rem; color: var(--fg-2); margin-top: 4px; }
+.cal-lim { font-size: .72rem; color: var(--fg-2); margin: -2px 2px 6px; }
 .chip.dtb { font-variant-numeric: tabular-nums; min-width: 104px; }
 .cal { width: min(310px, calc(100vw - 32px)); padding: 10px 10px 0; max-height: none !important; }
 .cal-t { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--label); font-weight: 700; margin: 0 2px 6px; }
@@ -495,6 +502,7 @@ body.pc.lado .viz, body.pc.lado .viz2 { grid-template-columns: repeat(auto-fit, 
     <a href="#inicio" data-pg="inicio"><span class="nav-ic" aria-hidden="true">🏠</span>Início</a>
     <a href="#oms" data-pg="oms"><span class="nav-ic" aria-hidden="true">📋</span>OMs</a>
     <a href="#consumo" data-pg="consumo"><span class="nav-ic" aria-hidden="true">📦</span>Consumo</a>
+    <a href="#analise" data-pg="analise"><span class="nav-ic" aria-hidden="true">🔎</span>Análise</a>
     <a href="#pendencias" data-pg="pendencias"><span class="nav-ic" aria-hidden="true">🚩</span>Pendências</a>
     <a href="#top10" data-pg="top10"><span class="nav-ic" aria-hidden="true">🏆</span>Top 10</a>
   </nav>
@@ -533,9 +541,17 @@ var DADOS = /*__DADOS__*/null;
   function linkPdf(n) {
     var cru = String(n).replace(/^0+/, ''), cheio = String(n).padStart(5, '0');
     var q = cru === cheio ? cru : cru + ' OR ' + cheio;
-    return '<a class="btn pdf-om" href="https://www.office.com/search?q=' + encodeURIComponent(q) + '" target="_blank" rel="noopener">📄 Abrir PDF da preventiva</a>';
+    var url = 'https://www.office.com/search?q=' + encodeURIComponent(q);
+    // no Android, o app Microsoft 365 Copilot pega os links do office.com: o "Copiar link" deixa colar no Chrome
+    return '<div class="pdf-par"><a class="btn pdf-om" href="' + url + '" target="_blank" rel="noopener">📄 Abrir PDF da preventiva</a>' +
+      '<button type="button" class="btn pdf-copiar" data-copiar="' + esc(url) + '" title="Copia o link da busca para colar no navegador">🔗 Copiar link</button></div>';
   }
-  function dataBR(iso) { return iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : '—'; }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-copiar]'); if (!b) return;
+    var u = b.getAttribute('data-copiar'), ok = function () { b.textContent = '✓ Link copiado, cole no Chrome'; setTimeout(function () { b.textContent = '🔗 Copiar link'; }, 4000); };
+    var velho = function () { var t = document.createElement('textarea'); t.value = u; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); var r = false; try { r = document.execCommand('copy'); } catch (x) {} t.remove(); if (r) ok(); else window.prompt('Copie o link:', u); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(ok, velho); else velho();
+  });  function dataBR(iso) { return iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : '—'; }
   function compacto(v) {
     if (v >= 1e6) return 'R$ ' + (v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + ' mi';
     if (v >= 1e3) return 'R$ ' + (v / 1e3).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mil';
@@ -764,7 +780,7 @@ var DADOS = /*__DADOS__*/null;
     h += '<div class="fgroup"><span class="flabel">Turbina</span><button type="button" class="chip dd" id="dd-ativo">Todas</button></div><span class="sep"></span>';
     h += '<div class="fgroup"><span class="flabel">Ano</span><button type="button" class="chip dd" id="dd-ano">Todos</button></div>';
     h += '<div class="fgroup"><span class="flabel">Mês</span><button type="button" class="chip dd" id="dd-mes">Todos</button></div><span class="sep"></span>';
-    h += '<div class="fgroup fg-full fg-data"><span class="flabel">Data de abertura</span><span class="dt-par"><button type="button" class="chip dd dtb" id="f-de" aria-label="Data inicial"></button><span class="ate">até</span><button type="button" class="chip dd dtb" id="f-ate" aria-label="Data final"></button></span></div><span class="sep"></span>';
+    h += '<div class="fgroup fg-full fg-data"><span class="flabel">Data de abertura</span><span class="dt-par"><button type="button" class="chip dd dtb" id="f-de" aria-label="Data inicial"></button><span class="ate">até</span><button type="button" class="chip dd dtb" id="f-ate" aria-label="Data final"></button></span><small class="dt-lim" id="dt-lim"></small></div><span class="sep"></span>';
     h += '<div class="fgroup fg-full"><span class="flabel">Situação</span><div class="seg" id="seg-sit" role="group" aria-label="Situação da OM"><button type="button" data-v="todas">Todas</button><button type="button" data-v="abertas">Só abertas</button><button type="button" data-v="fechadas">Só fechadas</button></div></div>';
     h += '<div class="fgroup"><span class="flabel">Status</span><button type="button" class="chip dd" id="dd-status">Sem canceladas</button></div><span class="sep"></span>';
     h += '<div class="fgroup"><span class="flabel">Tipo de serviço</span><button type="button" class="chip dd" id="dd-tipo">Todos</button></div>';
@@ -813,8 +829,9 @@ var DADOS = /*__DADOS__*/null;
     var padrao = mesmoConj(F.status, statusPadrao()), todos = ks.length === D.status.length;
     bs.setAttribute('aria-pressed', padrao || todos ? 'false' : 'true');
     bs.textContent = padrao ? 'Sem canceladas' : todos ? 'Todos' : !ks.length ? 'Nenhum' : ks.length === 1 ? curto(D.status[ks[0]], 26) : ks.length + ' selecionados';
-    $('#f-de').textContent = F.de ? dataBR(F.de) : 'Início'; $('#f-de').setAttribute('aria-pressed', !!F.de);
-    $('#f-ate').textContent = F.ate ? dataBR(F.ate) : 'Hoje'; $('#f-ate').setAttribute('aria-pressed', !!F.ate);
+    $('#f-de').innerHTML = ICO_CAL + esc(dataBR(F.de || D.periodo[0])); $('#f-de').setAttribute('aria-pressed', !!F.de);
+    $('#f-ate').innerHTML = ICO_CAL + esc(dataBR(F.ate || D.periodo[1])); $('#f-ate').setAttribute('aria-pressed', !!F.ate);
+    $('#dt-lim').textContent = 'Dados de ' + dataBR(D.periodo[0]) + ' a ' + dataBR(D.periodo[1]);
     rotuloDD('ativo', 'Todas', D.ativos); rotuloDD('tipo', 'Todos', D.tipos); rotuloDD('prev', 'Todas', PREV_TIPOS); rotuloDD('falha', 'Todas', D.falhas);
   }
   function chip(f, v, txt, c, cTitle) {
@@ -892,16 +909,20 @@ var DADOS = /*__DADOS__*/null;
   // calendário em português (o campo de data do celular segue o idioma do aparelho: mm/dd/yyyy)
   var SEMANA = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
   function isoDe(y, m, d) { return y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0'); }
+  var ICO_CAL = '<svg class="ico-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2"/></svg>';
   function abrirCalendario(btn, qual) {
     if (popEl && popEl._f === 'cal-' + qual) { fecharPop(); return; }
     fecharPop();
-    var atual = F[qual] || (qual === 'de' ? (F.ate || D.periodo[1]) : (F.de || D.periodo[1]));
+    var pMin = D.periodo[0], pMax = D.periodo[1];
+    var atual = F[qual] || (qual === 'de' ? pMin : (F.de || pMax));
     var vy = +atual.slice(0, 4), vm = +atual.slice(5, 7) - 1;
-    var y0 = +D.periodo[0].slice(0, 4), y1 = Math.max(+D.periodo[1].slice(0, 4), new Date().getFullYear());
+    var y0 = +pMin.slice(0, 4), y1 = +pMax.slice(0, 4), m0 = +pMin.slice(5, 7) - 1, m1 = +pMax.slice(5, 7) - 1;
+    function prender() { if (vy < y0 || (vy === y0 && vm < m0)) { vy = y0; vm = m0; } if (vy > y1 || (vy === y1 && vm > m1)) { vy = y1; vm = m1; } }
+    prender();
     var el = document.createElement('div'); el.className = 'pop cal'; el._f = 'cal-' + qual;
     function desenhar() {
       var anos = ''; for (var y = y0; y <= y1; y++) anos += '<option value="' + y + '"' + (y === vy ? ' selected' : '') + '>' + y + '</option>';
-      var meses = MESES_NOME.map(function (n, k) { return '<option value="' + k + '"' + (k === vm ? ' selected' : '') + '>' + n + '</option>'; }).join('');
+      var meses = MESES_NOME.map(function (n, k) { var fm = (vy === y0 && k < m0) || (vy === y1 && k > m1); return '<option value="' + k + '"' + (k === vm ? ' selected' : '') + (fm ? ' disabled' : '') + '>' + n + '</option>'; }).join('');
       var ini = new Date(vy, vm, 1).getDay(), dias = new Date(vy, vm + 1, 0).getDate(), hoje = new Date(), hIso = isoDe(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
       var g = SEMANA.map(function (d, k) { return '<span class="cw' + (k === 0 ? ' dom' : '') + '">' + d + '</span>'; }).join('');
       for (var b = 0; b < ini; b++) g += '<span></span>';
@@ -912,26 +933,32 @@ var DADOS = /*__DADOS__*/null;
         else if (iso === F.de || iso === F.ate) cls += ' borda';
         if (iso === hIso) cls += ' hoje';
         if ((ini + d - 1) % 7 === 0) cls += ' dom';
-        var fora = (qual === 'ate' && F.de && iso < F.de) || (qual === 'de' && F.ate && iso > F.ate);
+        var fora = iso < pMin || iso > pMax || (qual === 'ate' && F.de && iso < F.de) || (qual === 'de' && F.ate && iso > F.ate);
         g += '<button type="button" class="' + cls + '" data-d="' + iso + '"' + (fora ? ' disabled' : '') + '>' + d + '</button>';
       }
       el.innerHTML = '<div class="cal-t">' + (qual === 'de' ? 'Abertas a partir de' : 'Abertas até') + '</div>' +
+        '<div class="cal-lim">Dados de ' + dataBR(pMin) + ' a ' + dataBR(pMax) + '</div>' +
         '<div class="cal-h"><button type="button" class="btn" data-n="-1" aria-label="Mês anterior">‹</button>' +
         '<select data-s="m" aria-label="Mês">' + meses + '</select><select data-s="y" aria-label="Ano">' + anos + '</select>' +
         '<button type="button" class="btn" data-n="1" aria-label="Próximo mês">›</button></div>' +
         '<div class="cal-g">' + g + '</div>' +
-        '<div class="foot"><button type="button" class="btn" data-a="limpa">' + (qual === 'de' ? 'Desde o início' : 'Até hoje') + '</button><button type="button" class="btn" data-a="ok">Fechar</button></div>';
+        '<div class="foot"><button type="button" class="btn" data-a="limpa">' + (qual === 'de' ? 'Primeiro dia (' + dataBR(pMin) + ')' : 'Último dia (' + dataBR(pMax) + ')') + '</button><button type="button" class="btn" data-a="ok">Fechar</button></div>';
     }
     desenhar();
     el.onclick = function (e) {
       var t = e.target.closest('button'); if (!t) return;
-      if (t.getAttribute('data-n')) { vm += +t.getAttribute('data-n'); if (vm < 0) { vm = 11; vy--; } if (vm > 11) { vm = 0; vy++; } vy = Math.min(y1, Math.max(y0, vy)); desenhar(); return; }
-      if (t.getAttribute('data-d')) { F[qual] = t.getAttribute('data-d'); UI.page = 0; fecharPop(); atualizar(); return; }
+      if (t.getAttribute('data-n')) { vm += +t.getAttribute('data-n'); if (vm < 0) { vm = 11; vy--; } if (vm > 11) { vm = 0; vy++; } prender(); desenhar(); return; }
+      if (t.getAttribute('data-d')) {
+        F[qual] = t.getAttribute('data-d'); UI.page = 0; fecharPop(); atualizar();
+        // intervalo: escolheu o início, já abre o fim
+        if (qual === 'de' && !F.ate && $('#f-ate')) setTimeout(function () { abrirCalendario($('#f-ate'), 'ate'); }, 0);
+        return;
+      }
       var a = t.getAttribute('data-a');
       if (a === 'limpa') { F[qual] = ''; UI.page = 0; fecharPop(); atualizar(); }
       if (a === 'ok') fecharPop();
     };
-    el.onchange = function (e) { var s2 = e.target.getAttribute('data-s'); if (s2 === 'm') vm = +e.target.value; if (s2 === 'y') vy = +e.target.value; desenhar(); };
+    el.onchange = function (e) { var s2 = e.target.getAttribute('data-s'); if (s2 === 'm') vm = +e.target.value; if (s2 === 'y') vy = +e.target.value; prender(); desenhar(); };
     document.body.appendChild(el); popEl = el;
     var r = btn.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
     el.style.top = Math.max(8, Math.min(r.bottom + 6, window.innerHeight - h - 8)) + 'px';
@@ -942,7 +969,7 @@ var DADOS = /*__DADOS__*/null;
   function barraAtivos() {
     var t = [];
     if (F.q.length) t.push(['q', null, 'Pesquisa: ' + $('#q').value]);
-    if (F.de || F.ate) t.push(['data', null, 'Abertura: ' + (F.de ? dataBR(F.de) : 'início') + ' a ' + (F.ate ? dataBR(F.ate) : 'hoje')]);
+    if (F.de || F.ate) t.push(['data', null, 'Abertura: ' + dataBR(F.de || D.periodo[0]) + ' a ' + dataBR(F.ate || D.periodo[1])]);
     Object.keys(F.parque).forEach(function (k) { t.push(['parque', k, 'Parque ' + D.parques[k].replace('(sem parque)', 'sem parque')]); });
     Object.keys(F.ano).forEach(function (k) { t.push(['ano', k, 'Ano ' + k]); });
     Object.keys(F.mes).forEach(function (k) { t.push(['mes', k, MESES_NOME[k - 1]]); });
@@ -993,6 +1020,7 @@ var DADOS = /*__DADOS__*/null;
     inicio: { h: 'Painel completo', p: '', abas: ['consulta', 'conf', 'cons', 'pend'] },
     oms: { h: 'OMs', p: 'Ordens de manutenção com os filtros do topo: indicadores, ranking, evolução mensal, Curva S e a tabela de consulta.', abas: ['consulta', 'conf'] },
     consumo: { h: 'Consumo de material', p: 'Cada material consumido nas OMs filtradas, com custo, quantidade e conferência com o serviço executado.', abas: ['cons'] },
+    analise: { h: 'Análise de baixa de material', p: 'Cruza a OM com o consumo e as pendências pelo número da OM: o que o serviço executado diz que foi trocado e o que foi baixado nela. Use para achar peça trocada sem baixa. Segue os filtros do topo, inclusive a data.', abas: ['conf', 'cons'] },
     pendencias: { h: 'Pendências', p: 'Pendências do Manusis: quem tem mais abertas e a pesquisa só nas pendências.', abas: ['pend'] },
     top10: { h: 'Top 10 mais impactadas', p: 'As turbinas que mais pedem atenção, pela medida escolhida.', abas: [] }
   };
@@ -1017,14 +1045,14 @@ var DADOS = /*__DADOS__*/null;
   // ---------------- página ----------------
   function montarApp() {
     $('#app').innerHTML =
-      '<div class="pg-titulo" id="pg-titulo" data-pg="oms consumo pendencias top10"><div><h2 id="pg-h"></h2><p id="pg-p"></p></div></div>' +
+      '<div class="pg-titulo" id="pg-titulo" data-pg="oms consumo analise pendencias top10"><div><h2 id="pg-h"></h2><p id="pg-p"></p></div></div>' +
       '<section class="card panel" id="p-leitura" data-pg="inicio" aria-label="Leitura rápida"><div class="ph"><div><h2 data-aj="leitura">Leitura rápida</h2><p>O que pede atenção agora, com os filtros do topo · toque numa linha para ir ao detalhe</p></div></div><div class="leitura" id="c-leitura"></div></section>' +
       '<section class="kpis" aria-label="Indicadores">' +
-        '<div class="card kpi" id="k-om" data-pg="inicio oms top10"></div><div class="card kpi" id="k-custo" data-pg="inicio consumo"></div><div class="card kpi" id="k-pend" data-pg="inicio pendencias"></div><div class="card kpi" id="k-wtg" data-pg="inicio oms top10"></div><div class="card kpi" id="k-tempo" data-pg="oms"></div>' +
+        '<div class="card kpi" id="k-om" data-pg="inicio oms top10"></div><div class="card kpi" id="k-custo" data-pg="inicio consumo analise"></div><div class="card kpi" id="k-pend" data-pg="inicio pendencias"></div><div class="card kpi" id="k-wtg" data-pg="inicio oms top10"></div><div class="card kpi" id="k-tempo" data-pg="oms"></div>' +
       '</section>' +
       '<section class="card panel" id="p-idade" data-pg="pendencias" aria-label="Idade das pendências abertas"><div class="ph"><div><h2 data-aj="idade">Há quanto tempo as pendências estão abertas</h2><p>Pendências abertas (pendente + em execução) por idade · toque numa faixa para ver a lista</p></div></div><div class="faixas" id="c-idade"></div><div id="c-hse" style="margin-top:8px"></div></section>' +
       '<section class="card panel" id="p-atras" data-pg="oms" aria-label="Preventivas atrasadas"><div class="ph"><div><h2 data-aj="atras">Preventivas atrasadas por turbina</h2><p id="atras-sub"></p></div><button type="button" class="btn" id="atras-todas">Ver todas na tabela</button></div><div class="lista-g" id="c-atras"></div></section>' +
-      '<section class="card panel" id="p-corrigir" data-pg="consumo" aria-label="Corrigir no Manusis"><div class="ph"><div><h2 data-aj="corrigir">Corrigir no Manusis</h2><p>Lançamentos que deixam o custo e o estoque errados · com os filtros do topo</p></div></div><div class="corrigir" id="c-corrigir"></div></section>' +
+      '<section class="card panel" id="p-corrigir" data-pg="consumo analise" aria-label="Corrigir no Manusis"><div class="ph"><div><h2 data-aj="corrigir">Corrigir no Manusis</h2><p>Lançamentos que deixam o custo e o estoque errados · com os filtros do topo</p></div></div><div class="corrigir" id="c-corrigir"></div></section>' +
       '<section class="card panel" id="p-top" data-pg="top10" aria-label="Top 10 turbinas mais impactadas"><div class="ph"><div><h2 data-aj="top">Top 10 turbinas mais impactadas</h2><p>Com os filtros do topo · toque numa turbina para ver as OMs dela</p></div>' +
         '<div class="seg" id="seg-top"></div></div><div class="top10" id="c-top"></div></section>' +
       '<section class="card panel" data-pg="inicio top10" aria-label="Mapa das turbinas"><div class="ph"><div><h2 data-aj="mapa">Mapa das turbinas</h2><p>Cada quadrado é um aerogerador, na sua posição no parque (esquema, não geográfico) · toque para ver peças, atendimentos e falhas</p></div>' +
@@ -1047,7 +1075,7 @@ var DADOS = /*__DADOS__*/null;
         '<div class="card panel" data-pg="inicio pendencias"><div class="ph"><div><h2 data-aj="pessoas">Pendências abertas por pessoa</h2><p>Pendente + Em execução, por quem registrou (coluna "Usuário") · toque para ver a lista</p></div></div>' +
           '<div class="skpis" id="p-kpis"></div><div class="legend" id="leg-p"></div><div class="chart" id="c-p"></div></div>' +
       '</section>' +
-      '<section class="card tpanel" data-pg="inicio oms consumo pendencias" aria-label="Tabelas de consulta"><div class="tabs" role="tablist" id="tabs">' +
+      '<section class="card tpanel" data-pg="inicio oms consumo analise pendencias" aria-label="Tabelas de consulta"><div class="tabs" role="tablist" id="tabs">' +
           '<button type="button" role="tab" data-v="consulta">Consulta rápida</button><button type="button" role="tab" data-v="conf">Materiais e pendências</button><button type="button" role="tab" data-v="cons">Consumo</button><button type="button" role="tab" data-v="pend">Pendências</button></div>' +
         '<div class="ph"><div><p id="t-sub"></p></div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select id="ord-cel" class="dt-in" aria-label="Ordenar"></select>' +
@@ -1944,7 +1972,7 @@ var DADOS = /*__DADOS__*/null;
 
   // ---------------- corrigir no Manusis ----------------
   function desenharCorrigir() {
-    if (UI.tela !== 'consumo') return;
+    if (UI.tela !== 'consumo' && UI.tela !== 'analise') return;
     var preco = 0, pv = 0, semtexto = 0, semcons = 0, semexec = {};
     sel.forEach(function (i) {
       if (consIni[i] >= 0) for (var k = consIni[i]; k < consFim[i]; k++) { if (D.C.s[k]) { preco++; pv += D.C.v[k]; } if (D.C.cf[k] === 1) semtexto++; if (D.C.cf[k] === 4) semexec[i] = 1; }
@@ -1959,6 +1987,7 @@ var DADOS = /*__DADOS__*/null;
     $('#c-corrigir').onclick = function (e) {
       var b = e.target.closest('[data-cx]'); if (!b) return;
       var a = b.getAttribute('data-cx');
+      if (a === 'semcons' && UI.tela === 'analise') { UI.vista = 'conf'; UI.qf = 'nc'; F.status = statusSituacao('fechadas'); UI.page = 0; atualizar(); document.querySelector('.tpanel').scrollIntoView({ block: 'start' }); return; }
       if (a === 'semcons') { UI.vista = 'conf'; UI.qf = 'nc'; F.status = statusSituacao('fechadas'); UI.page = 0; location.hash = 'oms'; return; }
       UI.vista = 'cons'; UI.cSit = a; UI.page = 0; desenharTabela(); document.querySelector('.tpanel').scrollIntoView({ block: 'start' });
     };
@@ -2413,7 +2442,7 @@ var DADOS = /*__DADOS__*/null;
     'th,td{border:1px solid #ccc;padding:4px 6px;text-align:left;vertical-align:top;font-size:11px}th{background:#eef3f5}' +
     '.kv{display:flex;flex-wrap:wrap;gap:6px 18px}.kv span{display:block;color:#666;font-size:10px}' +
     '.entry{border-left:3px solid #ccc;padding-left:8px;margin-bottom:8px}.entry .eh{font-weight:600;color:#333;font-size:11px}' +
-    'p{margin:0;white-space:pre-wrap}button,.ajuda,.fnav,.pdf-om{display:none!important}mark{background:none;font-weight:700}' +
+    'p{margin:0;white-space:pre-wrap}button,.ajuda,.fnav,.pdf-om,.pdf-par{display:none!important}mark{background:none;font-weight:700}' +
     '.pill,.selo{border:1px solid #999;border-radius:3px;padding:0 4px}tr{page-break-inside:avoid}@page{margin:12mm}';
   function conteudoImpressao(tipo) {
     var hoje = new Date().toLocaleString('pt-BR');
