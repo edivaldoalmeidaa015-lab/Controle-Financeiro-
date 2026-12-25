@@ -296,8 +296,8 @@ td.cl { min-width: 190px; max-width: 280px; }
 .nota { font-size: .8rem; color: var(--fg-3); }
 .prog { position: fixed; z-index: 80; inset: 0; display: grid; place-items: center; background: rgba(10, 15, 20, .45); padding: 16px; }
 .prog > div { background: var(--surface); border-radius: 10px; padding: 22px 26px; max-width: 420px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
-.prog .barra { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
-.prog .barra i { display: block; height: 100%; width: 40%; background: var(--accent); border-radius: 3px; animation: vai 1.2s ease-in-out infinite; }
+.boas .barra, .prog .barra { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.boas .barra i, .prog .barra i { display: block; height: 100%; width: 40%; background: var(--accent); border-radius: 3px; animation: vai 1.2s ease-in-out infinite; }
 @keyframes vai { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
 .opcoes { display: flex; flex-direction: column; gap: 10px; }
 .opcoes button { text-align: left; padding: 12px 14px; }
@@ -2162,7 +2162,7 @@ var DADOS = /*__DADOS__*/null;
   }
 
   // ---------------- base: carregar planilhas e guardar no aparelho ----------------
-  var BASE = null; // { D, arquivos: [{ nome, buf }] } guardada neste aparelho
+  var BASE = null; // { D, nArq } guardada neste aparelho (as planilhas ficam à parte, em 'arquivos')
   function abrirBanco() {
     return new Promise(function (ok, erro) {
       try {
@@ -2174,25 +2174,46 @@ var DADOS = /*__DADOS__*/null;
       } catch (e) { erro(e); }
     });
   }
-  function lerGuardado() {
-    var banco = abrirBanco().then(function (db) {
+  // A base fica em duas partes: 'atual' = { D, nArq } (o que o painel usa, lido ao abrir)
+  // e 'arquivos' = as planilhas originais (lidas só para somar arquivos novos).
+  function lerChave(chave) {
+    return abrirBanco().then(function (db) {
       return new Promise(function (ok) {
-        var req = db.transaction('base', 'readonly').objectStore('base').get('atual');
+        var req = db.transaction('base', 'readonly').objectStore('base').get(chave);
         req.onsuccess = function () { ok(req.result || null); };
         req.onerror = function () { ok(null); };
       });
-    }).catch(function () { return null; });
-    return Promise.race([banco, new Promise(function (ok) { setTimeout(function () { ok(null); }, 3000); })]);
+    });
   }
-  function guardar(obj) {
+  function lerGuardado() {
+    // espera a base (no celular pode levar alguns segundos); só desiste depois de 60 s
+    var banco = lerChave('atual').then(function (g) {
+      if (g && g.arquivos) { // base guardada no formato antigo: separa em duas partes
+        var arq = g.arquivos;
+        g = { D: g.D, nArq: arq.length };
+        guardarPartes(g, arq);
+      }
+      return g;
+    }, function () { return null; });
+    return Promise.race([banco, new Promise(function (ok) { setTimeout(function () { ok('demorou'); }, 60000); })]);
+  }
+  function lerArquivos() {
+    return lerChave('arquivos').then(function (a) { return a || []; }, function () { return []; });
+  }
+  function guardarPartes(atual, arquivos) {
     return abrirBanco().then(function (db) {
       return new Promise(function (ok, erro) {
-        var tx = db.transaction('base', 'readwrite');
-        if (obj) tx.objectStore('base').put(obj, 'atual'); else tx.objectStore('base').delete('atual');
+        var tx = db.transaction('base', 'readwrite'), st = tx.objectStore('base');
+        if (atual) { st.put(atual, 'atual'); if (arquivos) st.put(arquivos, 'arquivos'); }
+        else { st.delete('atual'); st.delete('arquivos'); }
         tx.oncomplete = function () { ok(true); };
         tx.onerror = tx.onabort = function () { erro(tx.error); };
       });
     }).catch(function () { return false; });
+  }
+  function guardar(obj) { // obj = { D, arquivos } ou null para apagar
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+    return obj ? guardarPartes({ D: obj.D, nArq: obj.arquivos.length }, obj.arquivos) : guardarPartes(null);
   }
   function maisNovo(a, b) { // a é mais recente que b?
     if (!a) return false; if (!b) return true;
@@ -2242,9 +2263,10 @@ var DADOS = /*__DADOS__*/null;
       return lerBytes(f).then(planilhasDoZip).then(function (bufs) { return bufs.map(function (b, j) { return { nome: f.name + (bufs.length > 1 ? ' #' + (j + 1) : ''), buf: b }; }); });
     })).then(function (listas) {
       var novos = [].concat.apply([], listas);
-      var lista = modo === 'somar' && BASE && BASE.arquivos ? BASE.arquivos.filter(function (a) {
+      return (modo === 'somar' && BASE && BASE.nArq ? (progresso('Abrindo as planilhas guardadas…'), lerArquivos()) : Promise.resolve([])).then(function (velhos) {
+      var lista = velhos.filter(function (a) {
         return !novos.some(function (b) { return b.nome === a.nome && b.buf.byteLength === a.buf.byteLength; });
-      }).concat(novos) : novos;
+      }).concat(novos);
       progresso('Lendo as planilhas…');
       return depois(function () {
         var livros = lista.map(function (a) {
@@ -2255,10 +2277,11 @@ var DADOS = /*__DADOS__*/null;
         progresso('Cruzando OMs, materiais e pendências…');
         return depois(function () { return { r: ConsultaDados.montar(livros, XLSX, ModeloTurbinas), lista: lista }; });
       });
+      });
     }).then(function (x) {
       x.r.D.gerado = new Date().toISOString().slice(0, 10);
-      BASE = { D: x.r.D, arquivos: x.lista };
-      return guardar(BASE).then(function (ok) {
+      BASE = { D: x.r.D, nArq: x.lista.length };
+      return guardar({ D: x.r.D, arquivos: x.lista }).then(function (ok) {
         progresso(null);
         reiniciar(x.r.D);
         var rs = x.r.resumo;
@@ -2273,10 +2296,10 @@ var DADOS = /*__DADOS__*/null;
   $('#arq').onchange = function (e) { var fs = e.target.files; carregarArquivos(fs, modoArq); e.target.value = ''; };
   function escolher(modo) { modoArq = modo; fecharFicha(); $('#arq').click(); }
   $('#btn-base').onclick = function () {
-    var podeSomar = BASE && BASE.arquivos && BASE.arquivos.length;
+    var podeSomar = BASE && BASE.nArq;
     if (!D) { escolher('novo'); return; }
     var corpo = '<div class="opcoes">' +
-      (podeSomar ? '<button type="button" class="btn" data-m="somar"><b>Somar arquivos à base</b><span>Junta os arquivos novos (ex.: o mês que passou) ' + (BASE.arquivos.length === 1 ? 'ao arquivo já guardado' : 'aos ' + BASE.arquivos.length + ' já guardados') + '. A OM, a pendência e o consumo mais novos prevalecem.</span></button>' : '') +
+      (podeSomar ? '<button type="button" class="btn" data-m="somar"><b>Somar arquivos à base</b><span>Junta os arquivos novos (ex.: o mês que passou) ' + (BASE.nArq === 1 ? 'ao arquivo já guardado' : 'aos ' + BASE.nArq + ' já guardados') + '. A OM, a pendência e o consumo mais novos prevalecem.</span></button>' : '') +
       '<button type="button" class="btn" data-m="novo"><b>' + (podeSomar ? 'Começar do zero' : 'Escolher planilhas') + '</b><span>A base passa a ser só os arquivos escolhidos agora. Escolha juntos os de OMs, consumo e pendências (e de todos os anos).</span></button>' +
       (BASE ? '<button type="button" class="btn" data-m="apagar"><b>Apagar a base deste aparelho</b><span>Remove as planilhas guardadas aqui.</span></button>' : '') +
       '</div><p class="nota">Aceita a exportação do Manusis (.xlsx ou o .zip baixado) e a base única. A leitura é feita só neste aparelho; nada é enviado.</p>';
@@ -2297,7 +2320,7 @@ var DADOS = /*__DADOS__*/null;
   document.addEventListener('drop', function (e) {
     if (!e.dataTransfer || !e.dataTransfer.files.length) return;
     e.preventDefault(); document.body.classList.remove('arrastando');
-    carregarArquivos(e.dataTransfer.files, BASE && BASE.arquivos && BASE.arquivos.length ? 'somar' : 'novo');
+    carregarArquivos(e.dataTransfer.files, BASE && BASE.nArq ? 'somar' : 'novo');
   });
   function telaInicial() {
     $('#periodo').textContent = 'Nenhuma base carregada neste aparelho';
@@ -2310,6 +2333,20 @@ var DADOS = /*__DADOS__*/null;
       '<p class="nota">A leitura é feita só neste aparelho. As planilhas não são enviadas para nenhum servidor.</p></section>';
     $('#btn-escolher').onclick = function () { escolher('novo'); };
   }
+  function abrindo() {
+    $('#periodo').textContent = 'Abrindo a base guardada neste aparelho…';
+    $('#app').innerHTML = '<section class="card boas"><h2>Abrindo a base guardada…</h2><div class="barra"><i></i></div>' +
+      '<p class="nota">Pode levar alguns segundos no celular.</p></section>';
+  }
+  function telaDemorou() {
+    $('#periodo').textContent = 'A base guardada demorou para abrir';
+    $('#app').innerHTML = '<section class="card boas"><h2>A base guardada demorou para abrir</h2>' +
+      '<p>Feche e abra o app de novo. Se continuar, toque em <b>Tentar de novo</b>.</p>' +
+      '<div class="drop"><button type="button" class="btn primary" id="btn-tentar">Tentar de novo</button>' +
+      '<button type="button" class="btn" id="btn-escolher">Escolher planilhas</button></div></section>';
+    $('#btn-tentar').onclick = function () { location.reload(); };
+    $('#btn-escolher').onclick = function () { escolher('novo'); };
+  }
   function reiniciar(nd) {
     fecharFicha(); fecharPop();
     F.q = []; $('#q').value = ''; F.parque = {}; F.ativo = {}; F.ano = {}; F.mes = {}; F.status = {}; F.tipo = {}; F.falha = {}; F.material = null; matOMs = null; F.de = F.ate = '';
@@ -2319,7 +2356,9 @@ var DADOS = /*__DADOS__*/null;
 
   function comecar() {
     var usarGuardado = function (alt) {
+      if (!alt) abrindo();
       return lerGuardado().then(function (g) {
+        if (g === 'demorou') { if (alt) iniciar(alt); else telaDemorou(); return; }
         if (g && g.D && maisNovo(g.D, alt)) { BASE = g; iniciar(g.D); }
         else if (alt) iniciar(alt);
         else telaInicial();
