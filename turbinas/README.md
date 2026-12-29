@@ -91,7 +91,9 @@ Toque em **Atualizar base** (no topo) e escolha a planilha nova. Um aviso
 mostra o andamento e o resultado ("Base atualizada: N OMs, dados até …"); o
 cabeçalho passa a mostrar as novas datas. A base fica guardada no aparelho
 (IndexedDB) e é usada ao reabrir, desde que seja mais recente que a embutida
-no arquivo. Aplicativos que não guardam dados (leitores de arquivo do
+no arquivo. No app Android (APK), a base também fica numa cópia nos arquivos
+do próprio app (`consulta-oms-base/`, painel em gzip + planilhas, em partes):
+se o Android limpar o espaço do site, o app abre por ela. Aplicativos que não guardam dados (leitores de arquivo do
 celular) atualizam só naquela abertura — o aviso informa; use o Chrome.
 
 > Os dados da operação **não** ficam neste repositório (ele é público).

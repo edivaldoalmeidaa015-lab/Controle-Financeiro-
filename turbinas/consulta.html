@@ -2545,7 +2545,85 @@ var DADOS = /*__DADOS__*/null;
       });
     });
   }
-  function lerGuardado(tentativa) {
+  // Cópia de segurança nos arquivos do próprio app Android (APK). O "espaço do site" do WebView (IndexedDB e
+  // localStorage) é o primeiro que o Android limpa quando o celular fica sem espaço; os arquivos do app não.
+  // Fica em DATA/consulta-oms-base: indice.json aponta para a pasta da última base (painel em gzip + planilhas), em partes.
+  var COFRE = 'consulta-oms-base', PARTE = 1572864; // 1,5 MB por parte (múltiplo de 3: o base64 de cada parte fecha certo)
+  function fsApp() { try { return appAndroid() && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem || null; } catch (e) { return null; } }
+  function paraB64(u) { var s = ''; for (var i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+  function deB64(t) { var s = atob(t), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+  function comprimir(txt) {
+    var b = new Blob([txt]);
+    if (typeof CompressionStream === 'undefined') return b.arrayBuffer().then(function (a) { return { gz: false, u: new Uint8Array(a) }; });
+    return new Response(b.stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer().then(function (a) { return { gz: true, u: new Uint8Array(a) }; });
+  }
+  function descomprimir(u, gz) { var b = new Blob([u]); return gz ? new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).text() : b.text(); }
+  function fsEscrever(FS, pasta, nome, u) { // grava em partes; devolve quantas
+    var n = Math.max(1, Math.ceil(u.length / PARTE)), p = Promise.resolve();
+    for (var k = 0; k < n; k++) (function (k) {
+      p = p.then(function () { return FS.writeFile({ path: pasta + '/' + nome + '.' + k, data: paraB64(u.subarray(k * PARTE, (k + 1) * PARTE)), directory: 'DATA', recursive: true }); });
+    })(k);
+    return p.then(function () { return n; });
+  }
+  function fsLer(FS, pasta, nome, n) {
+    var partes = [], p = Promise.resolve();
+    for (var k = 0; k < n; k++) (function (k) {
+      p = p.then(function () { return FS.readFile({ path: pasta + '/' + nome + '.' + k, directory: 'DATA' }); })
+        .then(function (r) { return typeof r.data === 'string' ? deB64(r.data) : r.data.arrayBuffer().then(function (a) { return new Uint8Array(a); }); })
+        .then(function (u) { partes.push(u); });
+    })(k);
+    return p.then(function () {
+      var tot = partes.reduce(function (s, u) { return s + u.length; }, 0), out = new Uint8Array(tot), pos = 0;
+      partes.forEach(function (u) { out.set(u, pos); pos += u.length; });
+      return out;
+    });
+  }
+  function cofreIndice() {
+    var FS = fsApp(); if (!FS) return Promise.resolve(null);
+    return FS.readFile({ path: COFRE + '/indice.json', directory: 'DATA', encoding: 'utf8' })
+      .then(function (r) { return typeof r.data === 'string' ? JSON.parse(r.data) : null; }).catch(function () { return null; });
+  }
+  function cofreLerPainel(ind) {
+    return fsLer(fsApp(), ind.pasta, 'painel', ind.painel.partes).then(function (u) { return descomprimir(u, ind.painel.gz); })
+      .then(function (t) { return { D: JSON.parse(t), nArq: (ind.arquivos || []).length, em: ind.em, doApp: true }; });
+  }
+  function cofreLerArquivos() {
+    return cofreIndice().then(function (ind) {
+      if (!ind || !(ind.arquivos || []).length) return [];
+      var lista = [], p = Promise.resolve();
+      ind.arquivos.forEach(function (a, i) {
+        p = p.then(function () { return fsLer(fsApp(), ind.pasta, 'arq' + i, a.partes); }).then(function (u) { lista.push({ nome: a.nome, buf: u.buffer }); });
+      });
+      return p.then(function () { return lista; });
+    });
+  }
+  function cofreGravar(obj, em) { // devolve null (fora do app), { ok, planilhas } ou { ok: false, erro }
+    var FS = fsApp(); if (!FS) return Promise.resolve(null);
+    var pasta = COFRE + '/b' + Date.now(), ind = { em: em, pasta: pasta, painel: null, arquivos: [] }, arqs = obj.arquivos || [], planilhas = true;
+    return comprimir(JSON.stringify(obj.D)).then(function (c) {
+      return fsEscrever(FS, pasta, 'painel', c.u).then(function (n) { ind.painel = { gz: c.gz, partes: n }; });
+    }).then(function () {
+      var p = Promise.resolve();
+      arqs.forEach(function (a, i) {
+        p = p.then(function () { return fsEscrever(FS, pasta, 'arq' + i, new Uint8Array(a.buf)); }).then(function (n) { ind.arquivos.push({ nome: a.nome, partes: n }); });
+      });
+      return p.catch(function () { ind.arquivos = []; planilhas = false; });
+    }).then(function () {
+      // o índice só muda depois de tudo gravado: se o app fechar no meio, a base anterior continua valendo
+      return FS.writeFile({ path: COFRE + '/indice.json', data: JSON.stringify(ind), directory: 'DATA', encoding: 'utf8', recursive: true });
+    }).then(function () {
+      return FS.readdir({ path: COFRE, directory: 'DATA' }).then(function (r) { // apaga as bases anteriores
+        return Promise.all((r.files || []).map(function (f) {
+          var nm = typeof f === 'string' ? f : f.name;
+          return /^b\d+$/.test(nm) && COFRE + '/' + nm !== pasta ? FS.rmdir({ path: COFRE + '/' + nm, directory: 'DATA', recursive: true }).catch(function () {}) : null;
+        }));
+      }).catch(function () {});
+    }).then(function () { return { ok: true, planilhas: planilhas && ind.arquivos.length === arqs.length }; }, function (e) {
+      FS.rmdir({ path: pasta, directory: 'DATA', recursive: true }).catch(function () {});
+      return { ok: false, erro: nomeErro(e) };
+    });
+  }
+  function lerBanco(tentativa) {
     // a leitura não tem prazo (no celular uma base grande leva vários segundos); se falhar, tenta mais duas vezes
     return lerChave('atual').then(function (g) {
       if (g && g.arquivos) { // formato antigo (um bloco só): passa para o formato em partes
@@ -2556,35 +2634,62 @@ var DADOS = /*__DADOS__*/null;
     }, function (e) {
       ERRO_LER = nomeErro(e);
       if ((tentativa || 0) >= 2) return null;
-      return new Promise(function (ok) { setTimeout(ok, 1500); }).then(function () { return lerGuardado((tentativa || 0) + 1); });
+      return new Promise(function (ok) { setTimeout(ok, 1500); }).then(function () { return lerBanco((tentativa || 0) + 1); });
+    });
+  }
+  function lerGuardado(tentativa) {
+    // no app Android, se o banco do navegador estiver vazio (ou mais velho), usa a cópia dos arquivos do app
+    return lerBanco(tentativa).then(function (g) {
+      return cofreIndice().then(function (ind) {
+        if (!ind || !ind.painel || (g && g.D && (g.em || '') >= (ind.em || ''))) return g;
+        return cofreLerPainel(ind).then(function (c) { return c; }, function (e) { ERRO_LER = (ERRO_LER ? ERRO_LER + ' · ' : '') + 'cópia do app: ' + nomeErro(e); return g; });
+      });
     });
   }
   function lerArquivos() { // planilhas originais guardadas
     if (BASE && BASE.arquivos) return Promise.resolve(BASE.arquivos);
     if (!BASE || !BASE.nArq) return Promise.resolve([]);
-    return lerChave('arquivos').then(function (a) { return a || []; }, function () { return []; });
+    var doBanco = function () { return lerChave('arquivos').then(function (a) { return a || []; }, function () { return []; }); };
+    var doApp = function () { return cofreLerArquivos().catch(function () { return []; }); };
+    if (BASE.doApp) return doApp().then(function (a) { return a.length ? a : doBanco(); });
+    return doBanco().then(function (a) { return a.length ? a : doApp(); });
   }
   function anotar(d) { try { if (d) localStorage.setItem(DIARIO, JSON.stringify(d)); else localStorage.removeItem(DIARIO); } catch (e) {} }
   function diario() { try { return JSON.parse(localStorage.getItem(DIARIO) || 'null'); } catch (e) { return null; } }
+  function pedirProtecao() { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {}); } catch (e) {} }
   function guardar(obj) { // obj = { D, arquivos } ou null para apagar; devolve true se o painel ficou guardado
-    if (!obj) { anotar(null); return gravarChaves([['atual'], ['arquivos']]).catch(function () { return false; }); }
-    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {}); } catch (e) {}
+    if (!obj) {
+      anotar(null);
+      var FS = fsApp(); if (FS) FS.rmdir({ path: COFRE, directory: 'DATA', recursive: true }).catch(function () {});
+      return gravarChaves([['atual'], ['arquivos']]).catch(function () { return false; });
+    }
+    pedirProtecao();
     var tam = (obj.arquivos || []).reduce(function (s, a) { return s + ((a.buf && a.buf.byteLength) || 0); }, 0);
-    var reg = { em: new Date().toISOString(), oms: (obj.D && obj.D.O && obj.D.O.om && obj.D.O.om.length) || 0, mb: Math.round(tam / 1048576), painel: false, planilhas: false, erro: '' };
-    // 1º as planilhas originais, depois o painel que aponta para elas (se o app fechar no meio, nada fica pela metade).
+    var reg = { em: new Date().toISOString(), oms: (obj.D && obj.D.O && obj.D.O.om && obj.D.O.om.length) || 0, mb: Math.round(tam / 1048576), painel: false, planilhas: false, app: '', erro: '' };
+    var cofre = null;
+    // 1º as planilhas originais, depois a cópia do app, por fim o painel que aponta para elas (se o app fechar no meio, nada fica pela metade).
     // Se o celular não aceitar as planilhas, guarda só o painel: o app abre igual; só "somar arquivos" pede todas de novo.
     return gravarChaves([['arquivos', obj.arquivos || []]]).then(function () { reg.planilhas = true; }, function (e) {
       reg.erro = 'planilhas originais: ' + nomeErro(e);
       return gravarChaves([['arquivos']]).catch(function () {});
     }).then(function () {
-      return gravarChaves([['atual', { D: obj.D, nArq: reg.planilhas ? (obj.arquivos || []).length : 0 }]]).then(function () { reg.painel = true; },
+      return cofreGravar(obj, reg.em).then(function (c) {
+        cofre = c; if (!c) return;
+        reg.app = c.ok ? (c.planilhas ? 'ok' : 'só o painel') : 'falhou';
+        if (!c.ok) reg.erro = (reg.erro ? reg.erro + ' · ' : '') + 'cópia do app: ' + c.erro;
+      });
+    }).then(function () {
+      var comPlanilhas = reg.planilhas || !!(cofre && cofre.ok && cofre.planilhas);
+      return gravarChaves([['atual', { D: obj.D, nArq: comPlanilhas ? (obj.arquivos || []).length : 0, em: reg.em }]]).then(function () { reg.painel = true; },
         function (e) { reg.erro = (reg.erro ? reg.erro + ' · ' : '') + 'painel: ' + nomeErro(e); });
     }).then(function () {
       // confere se ficou mesmo guardado
       return reg.painel ? lerChave('atual').then(function (g) { reg.painel = !!(g && g.D); }, function (e) { reg.painel = false; reg.erro = 'conferência: ' + nomeErro(e); }) : null;
     }).then(function () {
+      var noApp = !!(cofre && cofre.ok);
+      reg.painel = reg.painel || noApp;
       anotar(reg);
-      if (BASE && BASE.D === obj.D && !reg.planilhas) { BASE.nArq = 0; BASE.arquivos = null; }
+      if (BASE && BASE.D === obj.D && !reg.planilhas && !(noApp && cofre.planilhas)) { BASE.nArq = 0; BASE.arquivos = null; }
       return reg.painel;
     });
   }
@@ -2655,6 +2760,7 @@ var DADOS = /*__DADOS__*/null;
     }).then(function (x) {
       x.r.D.gerado = new Date().toISOString().slice(0, 10);
       BASE = { D: x.r.D, nArq: x.lista.length, arquivos: x.lista };
+      progresso('Guardando a base neste aparelho…');
       return guardar(BASE).then(function (ok) {
         progresso(null);
         reiniciar(x.r.D);
@@ -2717,7 +2823,7 @@ var DADOS = /*__DADOS__*/null;
     else if (ERRO_LER) txt = 'A base guardada' + (quando ? ' em ' + quando.toLocaleDateString('pt-BR') : '') + ' existe, mas o celular <b>não conseguiu ler</b> agora.';
     else txt = 'A base guardada' + (quando ? ' em ' + quando.toLocaleDateString('pt-BR') + ' às ' + quando.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '') + ' <b>não está mais neste aparelho</b>: o celular apagou os dados do app.';
     return '<div class="sumiu"><b>Por que a base não abriu</b><p>' + txt + '</p><p class="nota" id="sumiu-det">' +
-      esc([d ? 'base: ' + fmtN.format(d.oms || 0) + ' OMs, ' + (d.mb || 0) + ' MB de planilhas' : '', d && d.erro ? 'erro ao guardar: ' + d.erro : '', ERRO_LER ? 'erro ao ler: ' + ERRO_LER : ''].filter(Boolean).join(' · ')) +
+      esc([d ? 'base: ' + fmtN.format(d.oms || 0) + ' OMs, ' + (d.mb || 0) + ' MB de planilhas' : '', d && d.erro ? 'erro ao guardar: ' + d.erro : '', d && d.app ? 'cópia no app: ' + d.app : '', ERRO_LER ? 'erro ao ler: ' + ERRO_LER : ''].filter(Boolean).join(' · ')) +
       '</p><p class="nota">Se isso continuar, mande um print desta tela.</p></div>';
   }
   function espacoAparelho() {
@@ -2751,6 +2857,7 @@ var DADOS = /*__DADOS__*/null;
     }); }).catch(falhou);
   }
   function comecar() {
+    pedirProtecao();
     var usarGuardado = function (alt) {
       progresso('Abrindo a base guardada neste aparelho…');
       // com dados de reserva (painel com dados embutidos), não fica esperando o banco do aparelho
